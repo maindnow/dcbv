@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { vec2, vec3, float, attribute, positionGeometry, normalGeometry, normalWorld, positionWorld, mx_noise_float, mix, smoothstep, saturate, abs, uniform, texture, normalMap, uv, positionLocal, time, sin, vertexStage, dot, normalize, cameraPosition, instanceIndex, normalView, transformNormalToView, normalLocal, hash } from 'three/tsl';
+import { vec2, vec3, float, attribute, positionGeometry, normalGeometry, normalWorld, positionWorld, mx_noise_float, mix, smoothstep, saturate, abs, uniform, texture, normalMap, uv, positionLocal, time, sin, vertexStage, dot, normalize, cameraPosition, instanceIndex, normalView, transformNormalToView, normalLocal, hash, positionPrevious, Fn, mrt, vec4 } from 'three/tsl';
 import { aus } from './aus.js';
 
 // Farbe (linear), Metall, Rauheit, Abrieb-Staerke, Staub-Staerke, Rauschmass (1/m)
@@ -10,7 +10,7 @@ const M = {
 };
 export const TEAM = { kestrel: { paint: [.36, .275, .165], camo: [[.37, .29, .185], [.25, .18, .11], [.46, .38, .26]] }, garde: { paint: [.135, .15, .095], camo: [[.17, .18, .115], [.085, .09, .06], [.26, .24, .165]] } };
 // Subsurface: Lichtfarbe im Material, Verzerrung, Grundlicht, Schärfe, Stärke
-const SSS = { skin: [[.62, .16, .075], .35, .06, 3.2, 1.6], fabric: [[.62, .45, .24], .3, .03, 2.4, 1.1], fabric_dark: [[.16, .15, .10], .3, .02, 2.4, .8] };
+const SSS = { skin: [[.55, .13, .06], .35, .05, 3.6, .7], fabric: [[.40, .29, .16], .3, .02, 3, .28], fabric_dark: [[.12, .11, .08], .3, .02, 3, .3] };
 const cache = new Map(), burn = [];
 export function modelMat(name, team = 'kestrel', o = {}) {
   const key = name + '|' + team + '|' + (o.key || ''); if (cache.has(key)) return cache.get(key);
@@ -39,9 +39,11 @@ export function structMat(t) {
   const stain = smoothstep(.5, .85, mx_noise_float(vec3(p.x.mul(1.6), p.y.mul(.22), p.z.mul(1.6))).mul(.5).add(.5)).mul(up.abs().oneMinus()); let c = d.mul(tint).mul(n.mul(.35).add(.83)).mul(stain.mul(-.28).add(1)); c = mix(c, vec3(.52, .385, .245), dust.mul(.75)); m.colorNode = c.mul(ao.mul(.45).add(.55)); m.roughnessNode = aus('rauheit') ? float(.6) : mix(a.g.mul(.6).add(.36), float(.96), dust); m.metalnessNode = a.b.mul(dust.oneMinus()).mul(.9); if (!aus('ao')) m.aoNode = ao.mul(ao).mul(a.r); if (!aus('normal')) m.normalNode = normalMap(nm, vec2(1)); return m;
 }
 // Pflanzen: Wind und durchscheinendes Licht (Subsurface)
+// Durchsichtige Effekte lassen Bewegungs- und Normalenpuffer des Hintergrunds stehen; sonst verschmieren Glättung und Unschärfe alles dahinter
+export const effekt = m => { m.mrtNode = mrt({ velocity: vec4(0), normal: vec4(0) }); return m; };
 export function foliage(src, sunDir, o = {}) {
   const m = new THREE.MeshSSSNodeMaterial({ side: THREE.DoubleSide, roughness: .8 }); if (src.map) { m.map = src.map; m.alphaTest = .42; } if (src.normalMap) m.normalMap = src.normalMap; const p = positionLocal, w = o.palm ? attribute('color', 'vec4').b.pow(1.5) : saturate(p.y.mul(.9)), ph = hash(instanceIndex).mul(6.28), sway = sin(time.mul(1.3).add(ph).add(p.x.mul(.6))).mul(.5).add(sin(time.mul(3.7).add(ph.mul(2)).add(p.z.mul(2.1))).mul(.25));
-  m.positionNode = p.add(vec3(sway, sway.abs().mul(-.25), sway.mul(.6)).mul(w).mul(o.wind ?? .06)); let c = o.palm ? vec3(...(o.color || [.12, .17, .045])).mul(mx_noise_float(p.mul(1.4)).mul(.35).add(1)) : texture(src.map, uv()).rgb.mul(vec3(...(o.tint || [1, 1, 1]))).mul(hash(instanceIndex.add(7)).mul(.35).add(.82)); if (o.palm) c = c.mul(attribute('color', 'vec4').r.mul(.6).add(.4));
+  const wind = vec3(sway, sway.abs().mul(-.25), sway.mul(.6)).mul(w).mul(o.wind ?? .06); m.positionNode = Fn((_, b) => { const d = wind.toVar(); if (b.needsPreviousData()) positionPrevious.addAssign(d); return p.add(d); })(); let c = o.palm ? vec3(...(o.color || [.12, .17, .045])).mul(mx_noise_float(p.mul(1.4)).mul(.35).add(1)) : texture(src.map, uv()).rgb.mul(vec3(...(o.tint || [1, 1, 1]))).mul(hash(instanceIndex.add(7)).mul(.35).add(.82)); if (o.palm) c = c.mul(attribute('color', 'vec4').r.mul(.6).add(.4));
   m.colorNode = c; m.thicknessColorNode = c.mul(vec3(1.5, 1.6, .7)); m.thicknessDistortionNode = uniform(.25); m.thicknessAmbientNode = uniform(.04); m.thicknessAttenuationNode = uniform(.75); m.thicknessPowerNode = uniform(3); m.thicknessScaleNode = uniform(aus('sss') ? 0 : 2.4); void sunDir; return m;
 }
 export const uBurn = () => { const u = uniform(0); burn.push(u); return u; };

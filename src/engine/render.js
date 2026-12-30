@@ -21,7 +21,7 @@ export async function createRenderer(canvas, { forceWebGL = false } = {}) {
 }
 export function createPipeline(renderer, scene, camera, sky, q, opt = {}) {
   const pipe = new THREE.RenderPipeline(renderer), K = sky.look, u = { expo: uniform(K.expo), hurt: uniform(0), blur: uniform(opt.motionBlur === false ? 0 : .55), flash: uniform(0), scope: uniform(0), supp: uniform(0) };
-  const sp = pass(scene, camera), needN = q.ao > 0, needV = q.taa || q.mblur > 0; const m = { output }; if (needN) m.normal = packNormalToRGB(normalView); if (needV) m.velocity = velocity; if (needN || needV) sp.setMRT(mrt(m));
+  const sp = pass(scene, camera), needN = q.ao > 0, needV = q.taa || q.mblur > 0; const m = { output }; if (needN) m.normal = packNormalToRGB(normalView); if (needV) m.velocity = velocity; if (needN || needV) { const M = mrt(m); if (needN) M.setBlendMode('normal', new THREE.BlendMode(THREE.NormalBlending)); if (needV) M.setBlendMode('velocity', new THREE.BlendMode(THREE.NormalBlending)); sp.setMRT(M); }
   if (needN) sp.getTexture('normal').type = THREE.UnsignedByteType;
   const color = sp.getTextureNode('output'), depth = sp.getTextureNode('depth'); let c = color;
   if (q.ao) { const n = sample(uv => unpackRGBToNormal(sp.getTextureNode('normal').sample(uv))), a = ao(depth, n, camera); a.resolutionScale = q.ao; a.radius.value = .9; a.thickness.value = 1.2; a.scale.value = 1.15; a.samples.value = q.ao < 1 ? 8 : 16; a.useTemporalFiltering = q.taa; const k = a.getTextureNode().r, lum = saturate(luminance(color.rgb).mul(.35)); c = vec4(color.rgb.mul(mix(k, float(1), lum.mul(.5))), color.a); }
