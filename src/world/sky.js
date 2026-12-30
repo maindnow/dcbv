@@ -7,7 +7,7 @@ import { HALF, N, WATER_Y, OASIS } from './layout.js';
 // Stimmungen: Sonnenfarbe/-staerke, Umgebungslicht, Dunst, Farbkorrektur
 export const LOOKS = {
   mittag: { sun: [1, .93, .82], power: 5.2, env: .62, fog: [.70, .70, .68], glow: [1, .9, .72], dens: .00055, fall: .012, expo: .78, grade: { lift: [.004, .003, .0], gain: [1.05, 1.0, .93], sat: 1.06, con: 1.1 }, gust: .25 },
-  abend: { sun: [1, .66, .36], power: 4.6, env: .55, fog: [.78, .58, .40], glow: [1.5, .82, .38], dens: .00095, fall: .014, expo: .86, elev: 14, grade: { lift: [.008, .003, .0], gain: [1.08, .99, .88], sat: 1.12, con: 1.12 }, gust: .2 },
+  abend: { sun: [1, .60, .30], power: 5, env: .5, fog: [.60, .42, .30], glow: [1.15, .50, .18], tint: [.80, .60, .46], dens: .0006, fall: .014, expo: .84, elev: 14, grade: { lift: [.002, .002, .004], gain: [1.09, .98, .86], sat: 1.14, con: 1.2 }, gust: .2 },
   sturm: { sun: [1, .74, .48], power: 2.4, env: .7, fog: [.80, .58, .37], glow: [1.05, .74, .45], dens: .0062, fall: .006, expo: .86, tint: [1.12, .82, .55], grade: { lift: [.012, .006, .0], gain: [1.07, .98, .85], sat: .9, con: 1.05 }, gust: 1 },
 };
 export async function buildSky(scene, renderer, look, H, boxes, q) {
