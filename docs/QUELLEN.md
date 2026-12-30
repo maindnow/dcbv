@@ -33,3 +33,43 @@ Angepasst mit `tools/blender/props_scan.py`: dezimiert, Texturen verkleinert, Pf
 | wooden_crate_02 | https://polyhaven.com/a/wooden_crate_02 | crate_wood |
 
 Eigene Entwürfe ohne fremde Quellen (`tools/blender/props_eigen.py`): camo_net, flagpole, hesco, jet_wreck, palm_a, palm_b, pipes, power_pole, pumpjack, radar_dish, radome, sandbags, sandbags_corner, tank_big, tent, well, windsock.
+
+## Oberflächen (`public/assets/tex/`) und Himmel (`public/assets/hdri/`)
+
+Poly Haven, CC0 1.0. Geladen und umgewandelt mit `tools/fetch_assets.py`.
+
+| Poly-Haven-Name | Link | im Spiel |
+|---|---|---|
+| gravelly_sand | https://polyhaven.com/a/gravelly_sand | sand |
+| sandstone_cracks | https://polyhaven.com/a/sandstone_cracks | hard |
+| dry_ground_rocks | https://polyhaven.com/a/dry_ground_rocks | dirt |
+| rock_face_03 | https://polyhaven.com/a/rock_face_03 | cliff |
+| cliff_side | https://polyhaven.com/a/cliff_side | layers |
+| mud_cracked_dry_03 | https://polyhaven.com/a/mud_cracked_dry_03 | mud |
+| gravel_road | https://polyhaven.com/a/gravel_road | road |
+| rocky_trail | https://polyhaven.com/a/rocky_trail | grit |
+| rough_plaster_broken | https://polyhaven.com/a/rough_plaster_broken | plaster |
+| beige_wall_001 | https://polyhaven.com/a/beige_wall_001 | stucco |
+| sandstone_blocks_08 | https://polyhaven.com/a/sandstone_blocks_08 | blocks |
+| concrete_wall_008 | https://polyhaven.com/a/concrete_wall_008 | concrete |
+| cracked_concrete | https://polyhaven.com/a/cracked_concrete | slab |
+| worn_corrugated_iron | https://polyhaven.com/a/worn_corrugated_iron | iron |
+| rusty_painted_metal | https://polyhaven.com/a/rusty_painted_metal | painted |
+| metal_plate_02 | https://polyhaven.com/a/metal_plate_02 | steel |
+| worn_planks | https://polyhaven.com/a/worn_planks | planks |
+| hessian_230 | https://polyhaven.com/a/hessian_230 | cloth |
+| kloofendal_48d_partly_cloudy_puresky | https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky | mittag |
+| wasteland_clouds_puresky | https://polyhaven.com/a/wasteland_clouds_puresky | abend |
+| kloofendal_28d_misty_puresky | https://polyhaven.com/a/kloofendal_28d_misty_puresky | sturm |
+
+## Schrift
+
+Archivo, SIL Open Font License 1.1, Text in `public/assets/fonts/OFL-Archivo.txt`.
+
+## Eigene Arbeiten
+
+Fahrzeuge, Helikopter, Waffen, Zubehör, Soldat und Arme: `tools/blender/`. Töne und Musik: berechnet mit `tools/audio/`. Rauchtextur: `tools/fx/smoke.py`. Gelände: `tools/world/`.
+
+## Programmbibliothek
+
+three.js 0.188.0, MIT.
