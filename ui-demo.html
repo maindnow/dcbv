@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DCBV: Oberfläche testen</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+  /* Ersatz für die 3D-Szene: Himmel, Dunst, Sand */
+  #scene { position: fixed; inset: 0; background:
+    radial-gradient(60% 18% at 72% 56%, #b59263 0 70%, transparent 72%),
+    radial-gradient(80% 22% at 12% 58%, #a98457 0 70%, transparent 72%),
+    linear-gradient(#5f97c6 0%, #a9c7da 34%, #efe3c6 53%, #dcc08c 54%, #c49d66 72%, #8f6c43 100%); }
+  #ui { position: fixed; inset: 0; pointer-events: none; }
+  #demo { position: fixed; z-index: 99; left: 50%; bottom: 4px; transform: translateX(-50%); font: 13px system-ui, sans-serif; color: #fff; text-align: center; }
+  #demo > div { display: none; flex-wrap: wrap; justify-content: center; gap: 4px; width: min(560px, 92vw); max-height: 60vh; overflow: auto; background: #111d; padding: 8px; margin-bottom: 4px; }
+  #demo.open > div { display: flex; }
+  #demo button { font: inherit; padding: 4px 9px; background: #333; color: #fff; border: 1px solid #777; cursor: pointer; }
+  #demo span { width: 100%; opacity: .7; }
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div id="ui"></div>
+<div id="demo"><div></div><button type="button">Demo</button></div>
+<script type="module">
+import { UI } from '/src/ui/hud.js';
+
+const load = (n) => fetch(`/mods/base/${n}.json`).then((r) => r.json());
+const [weapons, vehicles, classes, attachments, map, music] = await Promise.all(['weapons', 'vehicles', 'classes', 'attachments', 'map', 'music'].map(load));
+const data = { weapons, vehicles, classes, attachments, map, music };
+
+const log = [];
+const say = (name) => (...a) => { log.push([name, ...a]); if (name !== 'onUiSound') console.info(name, ...a); };
+const ui = new UI(document.getElementById('ui'), data, {
+  onStart: (o) => { say('onStart')(o); ui.setScreen('deploy'); },
+  onDeploy: (o) => { say('onDeploy')(o); cfg.classId = o.classId; cfg.team = o.team; cfg.primary = o.loadout.primary; ui.setScreen('game'); },
+  onResume: () => { say('onResume')(); ui.setScreen('game'); },
+  onQuit: () => { say('onQuit')(); ui.setScreen('menu'); },
+  onSetting: say('onSetting'), onUiSound: say('onUiSound'),
+});
+
+const cfg = { mode: 'foot', team: 'kestrel', classId: 'sturm', primary: 'falke', respawn: 0, hp: 82, underFire: 0, ads: 0, scope: null, reload: 0, radio: false, prompt: null, spread: 14 };
+const owners = { A: null, B: 'kestrel', C: 'garde', D: 'garde', E: 'kestrel' };
+const progress = { A: .55, B: 1, C: -1, D: -1, E: 1 };
+const names = ['Du', 'Mara', 'Jonas', 'Elif', 'Beat', 'Nino', 'Sven', 'Lara', 'Kurt', 'Zoë', 'Reto', 'Anouk', 'Timo'];
+const players = [...names.map((n, i) => ({ name: n, team: 'kestrel', k: (i * 7) % 13 + 2, d: (i * 5) % 9 + 1, score: 1450 - i * 90, alive: i !== 4 && i !== 9, me: i === 0 })),
+  ...['Vogt', 'Arda', 'Pia', 'Oskar', 'Ylva', 'Dario', 'Meret', 'Luc', 'Iris', 'Fynn', 'Sami', 'Noé', 'Ada'].map((n, i) => ({ name: n, team: 'garde', k: (i * 3) % 11 + 1, d: (i * 4) % 8 + 2, score: 1310 - i * 75, alive: i % 5 !== 3 }))];
+
+function state(t) {
+  const heading = cfg.heading ?? 1.25 + Math.sin(t / 6000) * .25;
+  const pos = { x: -34, z: 34 };
+  const vw = innerWidth, vh = innerHeight;
+  const spots = { A: [.58, .40], B: [.16, .36], C: [.80, .38], D: [.34, .31], E: [.95, .55] };
+  const flags = map.flags.map((f) => ({ id: f.id, name: f.name, letter: f.letter, x: f.x, z: f.z, owner: owners[f.id], progress: progress[f.id], contested: f.id === 'A' && cfg.contested,
+    sx: spots[f.id][0] * vw, sy: spots[f.id][1] * vh, dist: Math.hypot(f.x - pos.x, f.z - pos.z), visible: f.id !== 'E' }));
+  const w = weapons[cfg.scope === 'scope8' ? 'lanze' : cfg.primary];
+  const vmode = cfg.mode;
+  const vehicle = vmode === 'tank' ? { id: 'dogge', name: 'Dogge', seat: 0, hp: 720, speedKmh: 34, altitude: 0, throttle: .6, pitch: 0, roll: 0, weapon: 'kanone75', ammo: 24, reload: .65, lock: false, hasHook: false, hookState: null, seats: [true, false], turretYaw: .6 }
+    : vmode === 'heli' ? { id: 'hornisse', name: 'Hornisse', seat: 0, hp: 470, speedKmh: 164, altitude: 62, throttle: .72, pitch: -.12, roll: .2, weapon: 'raketen', ammo: 11, reload: 0, lock: true, hasHook: false, hookState: null, seats: [true, true] }
+    : vmode === 'lift' ? { id: 'reiher', name: 'Reiher', seat: 0, hp: 150, speedKmh: 48, altitude: 18, throttle: .55, pitch: .05, roll: -.08, weapon: null, ammo: null, reload: 0, lock: false, hasHook: true, hookState: 'near', seats: [true, true, false, true, false] }
+    : vmode === 'car' ? { id: 'skarab', name: 'Skarab', seat: 1, hp: 300, speedKmh: 72, altitude: 0, throttle: 1, pitch: 0, roll: 0, weapon: 'mg50', ammo: null, reload: 0, heat: .9, lock: false, hasHook: false, hookState: null, seats: [true, true, false] }
+    : null;
+  const cls = classes[cfg.classId];
+  return {
+    hp: cfg.hp, stamina: .7, team: cfg.team, classId: cfg.classId,
+    weapon: { id: cfg.scope === 'scope8' ? 'lanze' : cfg.primary, name: w.name, ammo: cfg.low ? 4 : w.mag, reserve: w.reserve, mode: w.auto ? 'auto' : 'semi', reload: cfg.reload, heat: 0 },
+    slots: [cfg.primary, cls.secondary[0], ...cls.gadgets], active: 0, grenades: cls.grenades, gadget: null,
+    spread: cfg.spread, ads: cfg.ads, scope: cfg.scope, stance: cfg.stance || 'stand', heading, pos,
+    tickets: cfg.tickets || { kestrel: 164, garde: 121 }, time: 874, flags,
+    units: [{ x: -34, z: 34, team: cfg.team, kind: 'soldier', heading: heading - (cfg.mode === 'tank' ? .6 : 0), me: true },
+      { x: -52, z: 48, team: 'kestrel', kind: 'soldier', heading: .6, squad: true }, { x: -12, z: 62, team: 'kestrel', kind: 'dogge', heading: 1.4 },
+      { x: -80, z: 0, team: 'kestrel', kind: 'skarab', heading: 2 }, { x: 14, z: -4, team: 'garde', kind: 'soldier', heading: 4 }, { x: 40, z: 40, team: 'garde', kind: 'hornisse', heading: 4.4 }],
+    vehicle, radio: cfg.radio ? { track: music.radio[0].title, artist: music.radio[0].artist } : null,
+    prompt: cfg.prompt, fps: 60, ping: 24, players, respawnIn: cfg.respawn,
+    spawns: [...map.bases.map((b) => ({ id: b.id, name: b.name, x: b.x, z: b.z, team: b.team, ok: true })),
+      ...map.flags.filter((f) => owners[f.id]).map((f) => ({ id: f.id, name: f.name, x: f.x, z: f.z, team: owners[f.id], ok: f.id !== 'E' || !cfg.blocked })),
+      { id: 'reiher_1', name: 'Reiher', x: -200, z: 90, team: 'kestrel', ok: true }],
+    underFire: cfg.underFire,
+  };
+}
+
+let last = performance.now();
+function frame(t) {
+  const dt = t - last; last = t;
+  if (cfg.respawn > 0) cfg.respawn = Math.max(0, cfg.respawn - dt / 1000);
+  if (ui.screen && ui.screen !== 'menu' && ui.screen !== 'loading') ui.update(state(t));
+  requestAnimationFrame(frame);
+}
+
+function messages() {
+  ui.killfeed({ killer: 'Arda', killerTeam: 'garde', weapon: 'lanze', victim: 'Sven', victimTeam: 'kestrel' });
+  ui.killfeed({ killer: 'Mara', killerTeam: 'kestrel', weapon: 'kanone75', victim: 'Vogt', victimTeam: 'garde' });
+  ui.killfeed({ killer: 'Du', killerTeam: 'kestrel', weapon: 'falke', victim: 'Oskar', victimTeam: 'garde' });
+  ui.toast('Dorf Naruun gehört der Koalition', 'good');
+  ui.score('Abschuss', 100);
+  ui.score('Flagge angegriffen', 25);
+}
+
+window.demo = {
+  ui, cfg, log, messages,
+  screen(name) { ui.setScreen(name); if (name === 'loading') ui.setLoading(.62, 'Modelle werden geladen'); if (name !== 'menu' && name !== 'loading') ui.update(state(performance.now())); },
+  set(patch) { Object.assign(cfg, patch); ui.update(state(performance.now())); },
+  reset() { Object.assign(cfg, { mode: 'foot', classId: 'sturm', primary: 'falke', hp: 82, underFire: 0, ads: 0, scope: null, reload: 0, radio: false, prompt: null, spread: 14, contested: false, low: false, respawn: 0 }); ui.screens.game.board(false); },
+};
+
+const panel = document.getElementById('demo');
+const box = panel.firstElementChild;
+panel.lastElementChild.onclick = () => panel.classList.toggle('open');
+const group = (title, list) => {
+  box.append(Object.assign(document.createElement('span'), { textContent: title }));
+  for (const [label, fn] of list) box.append(Object.assign(document.createElement('button'), { type: 'button', textContent: label, onclick: fn }));
+};
+const d = window.demo, toGame = (patch) => () => { d.reset(); d.screen('game'); d.set(patch); };
+group('Bildschirme', ['loading', 'menu', 'deploy', 'game', 'pause', 'end'].map((s) => [s, () => d.screen(s)]));
+group('Lage', [['Zu Fuss', toGame({ radio: true })], ['Beschuss', toGame({ hp: 24, underFire: .8, low: true, reload: .4, contested: true })], ['4x', toGame({ ads: 1, scope: 'scope4' })], ['8x', toGame({ ads: 1, scope: 'scope8' })],
+  ['Skarab-MG', toGame({ mode: 'car' })], ['Panzer', toGame({ mode: 'tank' })], ['Kampfheli', toGame({ mode: 'heli' })], ['Lastheli', toGame({ mode: 'lift' })]]);
+group('Ereignisse', [['Meldungen', messages], ['Treffer', () => ui.hitmarker('hit')], ['Kopf', () => ui.hitmarker('head')], ['Abschuss', () => ui.hitmarker('kill')], ['Fahrzeug', () => ui.hitmarker('vehicle')],
+  ['Schaden', () => ui.damageFrom(Math.random() * 6.28, 30)], ['Hinweis', () => d.set({ prompt: cfg.prompt ? null : '[E] Skarab: Einsteigen' })], ['Radio', () => d.set({ radio: !cfg.radio })],
+  ['Rangliste', () => ui.screens.game.board(!ui.screens.game.el.classList.contains('show-board'))], ['Niederlage', () => { cfg.tickets = { kestrel: 0, garde: 61 }; d.set({}); d.screen('end'); }], ['Countdown', () => { d.set({ respawn: 6 }); d.screen('deploy'); }]]);
+
+const q = new URLSearchParams(location.search);
+if (q.get('panel') === '0') panel.remove();
+d.screen(q.get('screen') || 'menu');
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
