@@ -259,7 +259,7 @@ export function createGame(ui) {
           se.el.hidden = !id;
           if (!id) continue;
           se.icon.innerHTML = weaponIcon(id, weapons[id]?.type);
-          se.key.textContent = `${weapons[id]?.slot ?? i + 1}`;
+          se.key.textContent = `${i + 1}`;
           se.el.title = weapons[id]?.name ?? id;
         }
       }

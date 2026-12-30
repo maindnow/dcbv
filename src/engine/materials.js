@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { vec2, vec3, float, attribute, positionGeometry, normalGeometry, normalWorld, positionWorld, mx_noise_float, mix, smoothstep, saturate, abs, uniform, texture, normalMap, uv, positionLocal, time, sin, vertexStage, dot, normalize, cameraPosition, instanceIndex, normalView, transformNormalToView, normalLocal, hash } from 'three/tsl';
+import { aus } from './aus.js';
 
 // Farbe (linear), Metall, Rauheit, Abrieb-Staerke, Staub-Staerke, Rauschmass (1/m)
 const M = {
@@ -8,12 +9,14 @@ const M = {
   camo: [[.33, .26, .165], 0, .93, .05, .35, 7], leather: [[.10, .055, .03], 0, .62, .35, .3, 20], skin: [[.42, .235, .155], 0, .55, 0, .05, 20], track: [[.075, .068, .062], .75, .6, 1, .9, 9], interior: [[.10, .10, .09], 0, .72, .5, .3, 6], warn: [[.70, .40, .02], 0, .55, .7, .3, 6], light: [[.9, .86, .74], 0, .25, 0, .1, 5], light_red: [[.62, .02, .015], 0, .3, 0, .1, 5],
 };
 export const TEAM = { kestrel: { paint: [.36, .275, .165], camo: [[.37, .29, .185], [.25, .18, .11], [.46, .38, .26]] }, garde: { paint: [.135, .15, .095], camo: [[.17, .18, .115], [.085, .09, .06], [.26, .24, .165]] } };
+// Subsurface: Lichtfarbe im Material, Verzerrung, Grundlicht, Schärfe, Stärke
+const SSS = { skin: [[.62, .16, .075], .35, .06, 3.2, 1.6], fabric: [[.62, .45, .24], .3, .03, 2.4, 1.1], fabric_dark: [[.16, .15, .10], .3, .02, 2.4, .8] };
 const cache = new Map(), burn = [];
 export function modelMat(name, team = 'kestrel', o = {}) {
   const key = name + '|' + team + '|' + (o.key || ''); if (cache.has(key)) return cache.get(key);
   if (name === 'glass' || name === 'lens') { const m = new THREE.MeshPhysicalNodeMaterial({ color: name === 'lens' ? 0x1a0f2a : 0x18242a, roughness: .06, metalness: name === 'lens' ? .3 : 0, transparent: name === 'glass', opacity: .3, side: name === 'glass' ? THREE.DoubleSide : THREE.FrontSide, depthWrite: name !== 'glass' }); if (name === 'glass') { const f = normalView.z.abs().oneMinus().pow(3); m.opacityNode = f.mul(.5).add(.13).add(smoothstep(.1, .75, mx_noise_float(positionGeometry.mul(2.2)).mul(.5).add(.5)).mul(.07)); } cache.set(key, m); return m; }
-  const d = M[name] || M.metal, T = TEAM[team], m = new THREE.MeshStandardNodeMaterial(), p = positionGeometry, c = attribute('color', 'vec4'), ao = c.r, edge = c.g, low = c.b, s = d[5];
-  const n1 = mx_noise_float(p.mul(s)).mul(.5).add(.5), n2 = mx_noise_float(p.mul(s * 4.3).add(9)).mul(.5).add(.5); let col = vec3(...(name === 'paint' ? T.paint : d[0]));
+  const d = M[name] || M.metal, T = TEAM[team], th = !aus('sss') && SSS[name], m = th ? new THREE.MeshSSSNodeMaterial() : new THREE.MeshStandardNodeMaterial(), p = positionGeometry, c = attribute('color', 'vec4'), ao = c.r, edge = c.g, low = c.b, s = d[5];
+  const rn = !aus('rauschen'), n1 = rn ? mx_noise_float(p.mul(s)).mul(.5).add(.5) : float(.5), n2 = rn ? mx_noise_float(p.mul(s * 4.3).add(9)).mul(.5).add(.5) : float(.5); let col = vec3(...(name === 'paint' ? T.paint : d[0]));
   if (name === 'camo') { const a = smoothstep(.02, .1, mx_noise_float(p.mul(5.2))), b = smoothstep(.12, .2, mx_noise_float(p.mul(6.4).add(20))); col = mix(mix(vec3(...T.camo[0]), vec3(...T.camo[1]), a), vec3(...T.camo[2]), b); }
   if (name === 'wood') col = col.mul(mx_noise_float(vec3(p.x.mul(90), p.y.mul(90), p.z.mul(5))).mul(.4).add(1));
   if (name === 'fabric' && team === 'garde') col = vec3(.17, .17, .11);
@@ -22,9 +25,9 @@ export function modelMat(name, team = 'kestrel', o = {}) {
   if (d[3]) { const w = smoothstep(.62, .95, edge.mul(.75).add(n2.mul(.45))).mul(d[3]), bare = name === 'gunmetal' || name === 'track' || name === 'metal' ? vec3(.36, .35, .34) : name.startsWith('paint') || name === 'warn' ? vec3(.24, .22, .2) : col.mul(1.7); col = mix(col, bare, w.mul(.75)); if (name.startsWith('paint') || name === 'gunmetal' || name === 'warn') { me = mix(me, float(.85), w.mul(.7)); ro = mix(ro, float(.42), w.mul(.7)); } }
   const dust = saturate(low.pow(1.6).mul(.85).add(normalWorld.y.max(0).mul(.35)).mul(n1.mul(.9).add(.4))).mul(d[4] * (o.dust ?? 1)); col = mix(col, vec3(.45, .33, .205), dust.mul(.7)); ro = mix(ro, float(.95), dust.mul(.8)); me = me.mul(dust.mul(.8).oneMinus());
   col = col.mul(ao.mul(.55).add(.45)); if (o.burn) { col = mix(col, vec3(.018, .016, .015).mul(n1.add(.5)), o.burn); ro = mix(ro, float(.95), o.burn); }
-  m.colorNode = col; m.roughnessNode = saturate(ro); m.metalnessNode = me; m.aoNode = ao;
-  if (['fabric', 'camo', 'fabric_dark', 'rubber', 'leather', 'polymer', 'polymer_tan', 'skin'].includes(name)) { const K = { polymer: [520, .05], polymer_tan: [520, .05], skin: [240, .1], leather: [330, .1], rubber: [260, .08], fabric: [420, .2], fabric_dark: [420, .2], camo: [420, .2] }[name], k = K[0], h = q => mx_noise_float(q.mul(k)), e = .35 / k, h0 = h(p), g = vec3(h(p.add(vec3(e, 0, 0))).sub(h0), h(p.add(vec3(0, e, 0))).sub(h0), h(p.add(vec3(0, 0, e))).sub(h0)), f = smoothstep(4, .5, positionWorld.distance(cameraPosition)); if (!o.far) m.normalNode = normalize(normalView.sub(transformNormalToView(g).mul(f.mul(K[1])))); }
-  if (name === 'skin') { m.emissiveNode = vec3(.05, .012, .006).mul(normalWorld.y.mul(.5).add(.5)); }
+  m.colorNode = col; m.roughnessNode = aus('rauheit') ? float(.6) : saturate(ro); m.metalnessNode = me; if (!aus('ao')) m.aoNode = ao;
+  if (th) { m.thicknessColorNode = vec3(...th[0]).mul(ao); m.thicknessDistortionNode = float(th[1]); m.thicknessAmbientNode = float(th[2]); m.thicknessAttenuationNode = float(.6); m.thicknessPowerNode = float(th[3]); m.thicknessScaleNode = float(th[4]); }
+  if (['fabric', 'camo', 'fabric_dark', 'rubber', 'leather', 'polymer', 'polymer_tan', 'skin'].includes(name)) { const K = { polymer: [520, .05], polymer_tan: [520, .05], skin: [240, .1], leather: [330, .1], rubber: [260, .08], fabric: [420, .2], fabric_dark: [420, .2], camo: [420, .2] }[name], k = K[0], h = q => mx_noise_float(q.mul(k)), e = .35 / k, h0 = h(p), g = vec3(h(p.add(vec3(e, 0, 0))).sub(h0), h(p.add(vec3(0, e, 0))).sub(h0), h(p.add(vec3(0, 0, e))).sub(h0)), f = smoothstep(4, .5, positionWorld.distance(cameraPosition)); if (!o.far && !aus('normal')) m.normalNode = normalize(normalView.sub(transformNormalToView(g).mul(f.mul(K[1])))); }
   if (name.startsWith('light')) m.emissiveNode = col.mul(name === 'light_red' ? 1.6 : 1.1);
   cache.set(key, m); return m;
 }
@@ -32,13 +35,13 @@ export function applyMats(root, team, o = {}) { root.traverse(x => { if (x.isMes
 // Bauwerke: ein Material, Ebene je Vertex, gebackene Verdeckung
 export function structMat(t) {
   const m = new THREE.MeshStandardNodeMaterial(), lay = vertexStage(attribute('aLayer', 'float')).add(.5).toInt(), tint = attribute('aTint', 'vec3'), ao = attribute('aAO', 'float'), u = uv(), p = positionWorld;
-  const d = texture(t.D, u).depth(lay).rgb, nm = texture(t.N, u).depth(lay), a = texture(t.M, u).depth(lay), n = mx_noise_float(p.mul(.45)).mul(.5).add(.5), up = normalWorld.y, dust = saturate(smoothstep(.6, .98, up).mul(n.mul(.7).add(.25)).add(smoothstep(.0, .5, n.sub(.35)).mul(up.abs().oneMinus()).mul(.12)));
-  const stain = smoothstep(.5, .85, mx_noise_float(vec3(p.x.mul(1.6), p.y.mul(.22), p.z.mul(1.6))).mul(.5).add(.5)).mul(up.abs().oneMinus()); let c = d.mul(tint).mul(n.mul(.35).add(.83)).mul(stain.mul(-.28).add(1)); c = mix(c, vec3(.52, .385, .245), dust.mul(.75)); m.colorNode = c.mul(ao.mul(.45).add(.55)); m.roughnessNode = mix(a.g.mul(.6).add(.36), float(.96), dust); m.metalnessNode = a.b.mul(dust.oneMinus()).mul(.9); m.aoNode = ao.mul(ao).mul(a.r); m.normalNode = normalMap(nm, vec2(1)); return m;
+  const d0 = texture(t.D, u).depth(lay).rgb, d = mix(d0, texture(t.D, u).depth(lay).level(9).rgb, lay.equal(8).select(float(.62), float(.08))), nm = texture(t.N, u).depth(lay), a = texture(t.M, u).depth(lay), n = aus('rauschen') ? float(.5) : mx_noise_float(p.mul(.45)).mul(.5).add(.5), up = normalWorld.y, dust = saturate(smoothstep(.6, .98, up).mul(n.mul(.7).add(.25)).add(smoothstep(.0, .5, n.sub(.35)).mul(up.abs().oneMinus()).mul(.12)));
+  const stain = smoothstep(.5, .85, mx_noise_float(vec3(p.x.mul(1.6), p.y.mul(.22), p.z.mul(1.6))).mul(.5).add(.5)).mul(up.abs().oneMinus()); let c = d.mul(tint).mul(n.mul(.35).add(.83)).mul(stain.mul(-.28).add(1)); c = mix(c, vec3(.52, .385, .245), dust.mul(.75)); m.colorNode = c.mul(ao.mul(.45).add(.55)); m.roughnessNode = aus('rauheit') ? float(.6) : mix(a.g.mul(.6).add(.36), float(.96), dust); m.metalnessNode = a.b.mul(dust.oneMinus()).mul(.9); if (!aus('ao')) m.aoNode = ao.mul(ao).mul(a.r); if (!aus('normal')) m.normalNode = normalMap(nm, vec2(1)); return m;
 }
 // Pflanzen: Wind und durchscheinendes Licht (Subsurface)
 export function foliage(src, sunDir, o = {}) {
   const m = new THREE.MeshSSSNodeMaterial({ side: THREE.DoubleSide, roughness: .8 }); if (src.map) { m.map = src.map; m.alphaTest = .42; } if (src.normalMap) m.normalMap = src.normalMap; const p = positionLocal, w = o.palm ? attribute('color', 'vec4').b.pow(1.5) : saturate(p.y.mul(.9)), ph = hash(instanceIndex).mul(6.28), sway = sin(time.mul(1.3).add(ph).add(p.x.mul(.6))).mul(.5).add(sin(time.mul(3.7).add(ph.mul(2)).add(p.z.mul(2.1))).mul(.25));
   m.positionNode = p.add(vec3(sway, sway.abs().mul(-.25), sway.mul(.6)).mul(w).mul(o.wind ?? .06)); let c = o.palm ? vec3(...(o.color || [.12, .17, .045])).mul(mx_noise_float(p.mul(1.4)).mul(.35).add(1)) : texture(src.map, uv()).rgb.mul(vec3(...(o.tint || [1, 1, 1]))).mul(hash(instanceIndex.add(7)).mul(.35).add(.82)); if (o.palm) c = c.mul(attribute('color', 'vec4').r.mul(.6).add(.4));
-  m.colorNode = c; m.thicknessColorNode = c.mul(vec3(1.5, 1.6, .7)); m.thicknessDistortionNode = uniform(.25); m.thicknessAmbientNode = uniform(.04); m.thicknessAttenuationNode = uniform(.75); m.thicknessPowerNode = uniform(3); m.thicknessScaleNode = uniform(2.4); void sunDir; return m;
+  m.colorNode = c; m.thicknessColorNode = c.mul(vec3(1.5, 1.6, .7)); m.thicknessDistortionNode = uniform(.25); m.thicknessAmbientNode = uniform(.04); m.thicknessAttenuationNode = uniform(.75); m.thicknessPowerNode = uniform(3); m.thicknessScaleNode = uniform(aus('sss') ? 0 : 2.4); void sunDir; return m;
 }
 export const uBurn = () => { const u = uniform(0); burn.push(u); return u; };

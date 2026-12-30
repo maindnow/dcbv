@@ -6,6 +6,7 @@ import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { godrays } from 'three/addons/tsl/display/GodraysNode.js';
 import { bilateralBlur } from 'three/addons/tsl/display/BilateralBlurNode.js';
 import { motionBlur } from 'three/addons/tsl/display/MotionBlur.js';
+import { aus } from './aus.js';
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 
 export const QUALITY = {
@@ -33,5 +34,5 @@ export function createPipeline(renderer, scene, camera, sky, q, opt = {}) {
     const g = K.grade, d = screenUV.sub(.5), vig = smoothstep(.95, .25, d.mul(vec2(1.05, 1)).length()); let x = c.rgb.mul(u.expo).add(vec3(1, .95, .85).mul(u.flash));
     x = renderOutput(vec4(x, 1), THREE.AgXToneMapping, THREE.SRGBColorSpace).rgb; x = x.mul(vec3(...g.gain)).add(vec3(...g.lift)); const l = luminance(x); x = mix(vec3(l), x, u.hurt.mul(-.6).add(g.sat)); x = saturate(x); const s = x.mul(x).mul(x.mul(-2).add(3)); x = mix(x, s, (g.con - 1) * 3.2 + .12);
     x = x.mul(vig.mul(.32).add(.68)); x = mix(x, x.mul(vec3(1, .35, .28)), u.hurt.mul(smoothstep(.2, .75, d.length()))); x = x.mul(smoothstep(.15, .7, d.length()).mul(u.supp).mul(-.55).add(1)); return vec4(x.add(interleavedGradientNoise(screenCoordinate.xy.add(time.mul(60).fract().mul(97))).sub(.5).mul(.018)), 1);
-  })(); pipe.outputColorTransform = false; pipe.outputNode = q.taa ? grade : fxaa(grade); pipe.uniforms = u; pipe.scenePass = sp; return pipe;
+  })(), out = aus('farbe') ? renderOutput(vec4(c.rgb.mul(u.expo), 1), THREE.AgXToneMapping, THREE.SRGBColorSpace) : grade; pipe.outputColorTransform = false; pipe.outputNode = q.taa ? out : fxaa(out); pipe.uniforms = u; pipe.scenePass = sp; return pipe;
 }

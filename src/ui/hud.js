@@ -38,7 +38,7 @@ export class UI {
     this.el.append(this.sheet.el);
 
     this.touchControls = new Touch(this.screens.game.touchLayer, {
-      onEnable: () => setCls(this.el, 'is-touch', true),
+      onEnable: () => setCls(this.el, 'is-touch', true), onDisable: () => setCls(this.el, 'is-touch', false),
       onPress: (id) => { if (id === 'board') this.screens.game.board(true); },
       onRelease: (id) => { if (id === 'board') this.screens.game.board(false); },
     });
@@ -57,6 +57,7 @@ export class UI {
   /** Aktuelle Einstellungen (beim Start einmal ins Spiel übernehmen). */
   get settings() { return this.sheet.settings; }
 
+  newRound() { this.tally = { k: 0, d: 0, head: 0, vehicles: 0, score: 0 }; this.result = null; }
   startOptions() { return { ...this.screens.menu.opts, settings: { ...this.settings } }; }
 
   setScreen(name) {

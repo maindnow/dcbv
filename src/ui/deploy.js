@@ -218,7 +218,7 @@ export function createDeploy(ui) {
 
   const el = h('section', { class: 'screen s-deploy', 'aria-label': 'Einsatz vorbereiten' },
     h('div', { class: 'dp-left' },
-      h('header', { class: 'dp-head' }, h('h2', null, 'Einsatz vorbereiten'), teamGroup.el),
+      h('header', { class: 'dp-head' }, h('h2', null, 'Einsatz vorbereiten'), teamGroup.el, button('btn btn-line dp-quit', { onclick: () => { ui.sound('back'); ui.hooks.onQuit?.(); } }, 'Zum Menü')),
       h('div', { class: 'dp-scroll' },
         classGroup.el, classText,
         tabs,
@@ -257,6 +257,8 @@ export function createDeploy(ui) {
       const now = performance.now();
       if (now - painted < 200) return; // Karte und Punkte: 5 Hz reichen
       painted = now;
+      if (s.teamLocked && s.team && sel.team !== s.team) { sel.team = s.team; teamGroup.set(sel.team); paintTeam(); }
+      setCls(teamGroup.el, 'locked', !!s.teamLocked);
       paintSpawns();
       paintFlags();
     },

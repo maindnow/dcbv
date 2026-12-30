@@ -6,6 +6,8 @@ export const neutral = () => ({ f: 0, r: 0, up: 0, yaw: 0, px: 0, py: 0, brake: 
 export class Unit {
   constructor(name, team, o = {}) { Object.assign(this, { name, team, isMe: false, bot: true, alive: false, hp: 0, p: { x: 0, y: 0, z: 0 }, v: { x: 0, y: 0, z: 0 }, yaw: 0, pitch: 0, h: 1.8, eye: 1.66, stance: 'stand', ground: true, stamina: 1, veh: null, seat: -1, k: 0, d: 0, score: 0, respawn: 0, slots: [], active: 0, inv: {}, ads: 0, spread: 0, cd: 0, rl: 0, rlMax: 1, kick: 0, stepT: 0, spotted: 0, lastShot: -9, lastHurt: -9, swim: false, chute: false, anim: 0, shots: 0, throwT: 0, draw: 0, trig: false, dmgBy: new Map() }, o); }
   get w() { return this.inv[this.slots[this.active]]; }
+  // Abklingzeit gehoert zur Waffe, damit der Wechsel sofort wirkt
+  get cd() { return this.w?.cd ?? 0; } set cd(v) { if (this.inv && this.w) this.w.cd = v; }
   equip(data, classId, lo = {}) {
     const c = data.classes[classId], prim = c.primary.includes(lo.primary) ? lo.primary : c.primary[0], sec = c.secondary.includes(lo.secondary) ? lo.secondary : c.secondary[0], gad = c.gadgets; this.classId = classId; this.inv = {}; this.slots = [prim, sec, ...gad.filter(g => g !== 'splitter')]; for (const id of [...this.slots, ...(gad.includes('splitter') ? ['splitter'] : [])]) { const s = weaponStats(data, id, lo.attachments?.[id]); this.inv[id] = { s, ammo: s.mag ?? 1, reserve: s.reserve ?? 0 }; } this.grenades = c.grenades || 0; this.active = 0; this.rl = 0; this.cd = .3; this.draw = .5; this.loadout = lo;
   }
@@ -23,7 +25,7 @@ export function moveUnit(g, u, c, dt) {
   const s = Math.hypot(v.x, v.z); u.speed = s; if (u.ground && s > 1) { u.stepT += s * dt; if (u.stepT > (sprint ? 2.5 : crouch ? 1.6 : 2.05)) { u.stepT = 0; g.sfx('step_' + (depth > .1 ? 'water' : box ? (box.mat === 'metal' ? 'metal' : 'stone') : 'sand'), p, u.isMe ? .35 : crouch ? .25 : .8, 4); if (sprint && !box && g.fx && Math.random() < .5) g.fx.dust(p.x, p.y, p.z, v.x * .1, v.z * .1, .25); } }
 }
 export function handleWeapon(g, u, c, dt) {
-  const it = u.w; u.cd -= dt; u.draw -= dt; u.throwT -= dt; u.spread = Math.max(0, u.spread - dt * 5.5); u.kick = Math.max(0, u.kick - dt * 6); if (!it) return; const w = it.s;
+  const it = u.w; for (const k in u.inv) u.inv[k].cd = Math.max(-1, (u.inv[k].cd || 0) - dt); u.draw -= dt; u.throwT -= dt; u.spread = Math.max(0, u.spread - dt * 5.5); u.kick = Math.max(0, u.kick - dt * 6); if (!it) return; const w = it.s;
   if (u.rl > 0) { const before = u.rl; u.rl -= dt; if (u.isMe) { const a = 1 - before / u.rlMax, b = 1 - u.rl / u.rlMax; for (const [t, n] of [[.12, 'reload_mag_out'], [.55, 'reload_mag_in'], [.84, 'reload_bolt']]) if (a < t && b >= t) g.sfx(n, null, .8); } if (u.rl <= 0) { const n = Math.min(w.mag - it.ammo, it.reserve); it.ammo += n; it.reserve -= n; } }
   if ((c.reload || (it.ammo <= 0 && !c.fire)) && u.rl <= 0 && w.mag && it.ammo < w.mag && it.reserve > 0 && w.type !== 'gadget' && u.cd < .25) { u.rl = u.rlMax = w.reload || 2; if (!u.isMe) g.sfx('reload_mag_in', u.p, .5); }
   if (c.grenade && u.grenades > 0 && u.throwT <= 0 && u.inv.splitter) { u.grenades--; u.throwT = .9; u.rl = 0; const d = lookDir(u, _d), s = u.inv.splitter.s; g.sfx('grenade_pin', u.isMe ? null : u.p, .7); g.arms.shoot({ x: u.p.x + d.x * .5, y: u.p.y + u.eye + .05, z: u.p.z + d.z * .5, dx: d.x, dy: d.y + .22, dz: d.z, w: s, by: u, inherit: { x: u.v.x * .7, y: 0, z: u.v.z * .7 } }); }

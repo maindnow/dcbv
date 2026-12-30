@@ -4,6 +4,7 @@ import { pixels, dataTex, texArray } from '../engine/assets.js';
 import { SIZE, HALF, N, HMIN, HMAX, WATER_Y } from './layout.js';
 
 import { LAYERS, L } from './layers.js';
+import { aus } from '../engine/aus.js';
 export { LAYERS, L };
 
 export async function loadHeights() {
@@ -22,7 +23,7 @@ export async function buildTerrain(hs, mats, q) {
   // Rein funktionaler Knotengraph: jede Zeile mischt die naechste Schicht darueber
   const nt = texture(normal, uvw), sp = texture(splat, uvw), p = positionWorld, xz = p.xz;
   const gx = nt.x.mul(2).sub(1), gz = nt.y.mul(2).sub(1), gn = normalize(vec3(gx, gx.mul(gx).add(gz.mul(gz)).oneMinus().max(.02).sqrt(), gz)).toVar();
-  const macro = mx_noise_float(xz.mul(.021)).mul(.5).add(.5).toVar(), meso = mx_noise_float(xz.mul(.13).add(7)).mul(.5).add(.5).toVar();
+  const zr = !aus('rauschen'), macro = (zr ? mx_noise_float(xz.mul(.021)).mul(.5).add(.5) : float(.5)).toVar(), meso = (zr ? mx_noise_float(xz.mul(.13).add(7)).mul(.5).add(.5) : float(.5)).toVar();
   const rock = smoothstep(.86, .72, gn.y.add(meso.sub(.5).mul(.12))).toVar(), road = smoothstep(.35, .75, sp.y.add(meso.sub(.5).mul(.3))).toVar();
   const flow = smoothstep(.45, .85, sp.x.add(meso.sub(.5).mul(.35))), veg = sp.z, wetH = sp.w.mul(8).sub(4), wet = smoothstep(.75, .05, wetH).toVar();
   const hard = smoothstep(.52, .72, macro).mul(.85), mud = smoothstep(2.6, .6, wetH.add(meso)).toVar(), open = rock.oneMinus();
@@ -47,11 +48,11 @@ export async function buildTerrain(hs, mats, q) {
   col = mix(col, rc, rock); ar = mix(ar, rm, rock);
   col = mix(col, col.mul(vec3(.62, .78, .42)), veg.mul(meso.mul(.6).add(.4)).mul(open)).mul(macro.mul(.22).add(.89)).mul(mix(float(1), float(.42), wet));
   const mat = new THREE.MeshStandardNodeMaterial({ metalness: 0 });
-  mat.colorNode = col; mat.normalNode = transformNormalToView(normalize(mix(wn, rwn, rock))); mat.roughnessNode = mix(ar.y.mul(.25).add(.72), float(.28), wet); mat.aoNode = nt.z.mul(ar.x.mul(.5).add(.5));
+  mat.colorNode = col; if (!aus('normal')) mat.normalNode = transformNormalToView(normalize(mix(wn, rwn, rock))); mat.roughnessNode = aus('rauheit') ? float(.6) : mix(ar.y.mul(.25).add(.72), float(.28), wet); if (!aus('ao')) mat.aoNode = nt.z.mul(ar.x.mul(.5).add(.5));
   // Kacheln mit vier Detailstufen und Schuerzen gegen Risse
   const C = 64, K = SIZE / C, geo = (ci, cj, st) => {
     const n = C / st, w = n + 3, pos = new Float32Array(w * w * 3), nor = new Float32Array(w * w * 3), idx = []; let lo = 1e9, hi = -1e9;
-    for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) { const e = i === 0 || j === 0 || i === w - 1 || j === w - 1, a = Math.max(0, Math.min(n, i - 1)) * st + ci * C, b = Math.max(0, Math.min(n, j - 1)) * st + cj * C, k = (j * w + i) * 3, h = H[b * N + a]; pos[k] = a - HALF; pos[k + 1] = h - (e ? 1.2 * st : 0); pos[k + 2] = b - HALF; const q = (b * N + a) * 4, x = normal.image.data[q] / 127.5 - 1, z = normal.image.data[q + 1] / 127.5 - 1; nor[k] = x; nor[k + 2] = z; nor[k + 1] = Math.sqrt(Math.max(.02, 1 - x * x - z * z)); lo = Math.min(lo, h); hi = Math.max(hi, h); }
+    for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) { const e = i === 0 || j === 0 || i === w - 1 || j === w - 1, a = Math.max(0, Math.min(n, i - 1)) * st + ci * C, b = Math.max(0, Math.min(n, j - 1)) * st + cj * C, k = (j * w + i) * 3, h = H[b * N + a]; pos[k] = a - HALF; let sk = 0; if (e) { let mn = h; for (let y = -st; y <= st; y += st) for (let x = -st; x <= st; x += st) mn = Math.min(mn, H[Math.max(0, Math.min(N - 1, b + y)) * N + Math.max(0, Math.min(N - 1, a + x))]); sk = Math.min(1.2 * st + (h - mn) * 1.2, 40); } pos[k + 1] = h - sk; pos[k + 2] = b - HALF; const q = (b * N + a) * 4, x = normal.image.data[q] / 127.5 - 1, z = normal.image.data[q + 1] / 127.5 - 1; nor[k] = x; nor[k + 2] = z; nor[k + 1] = Math.sqrt(Math.max(.02, 1 - x * x - z * z)); lo = Math.min(lo, h); hi = Math.max(hi, h); }
     for (let j = 0; j < w - 1; j++) for (let i = 0; i < w - 1; i++) { const a = j * w + i; idx.push(a, a + w, a + 1, a + 1, a + w, a + w + 1); }
     const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(pos, 3)); q.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); q.setIndex(idx); q.computeBoundingSphere(); q.computeBoundingBox(); return q;
   };

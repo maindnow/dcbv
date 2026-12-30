@@ -48,7 +48,7 @@ export class Arms {
   }
   hitVehicle(v, p, dmg, x, y, z) {
     const A = v.def.armor ?? 1; let k = p.w.splash > 2 ? 1 : v.kind === 'tank' ? (p.w.vsArmor || .02) * .35 : Math.max(A, p.w.vsArmor || 0); if (v.kind === 'tank' && p.w.splash > 2) { const l = v.body.inv(p.vx, p.vy, p.vz, {}), s = Math.hypot(p.vx, p.vy, p.vz); if (l.z / s < -.6) k = 1.45; else if (l.y / s < -.6) k = 1.3; } // Heck und Dach
-    if (p.by && p.by.team === v.team && v.alive) k = 0; if (k) v.lastW = p.name; v.damage(dmg * k, p.by); if (p.by?.isMe && k > 0) this.g.ui.hitmarker('vehicle'); void x; void y; void z;
+    if (p.by && p.by.team === v.team && v.alive) k = 0; if (k) v.lastW = p.name; v.damage(dmg * k, p.by); void x; void y; void z;
   }
   boom(p, x, y, z, water, direct) { const g = this.g, k = p.w.splash / 6; g.fx?.explosion(x, y, z, clamp(k, .3, 1.5), water); g.sfx(k > .8 ? 'explosion_big' : 'explosion_small', { x, y, z }, clamp(k, .5, 1.1), 12); g.shakeAt({ x, y, z }, k * .8); g.blast(x, y, z, p.w.splash, p.w.type === 'grenade' ? p.w.damage : Math.min(150, p.w.damage * .6), p.by, p.name, null, direct); }
 }

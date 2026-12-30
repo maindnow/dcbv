@@ -758,3 +758,12 @@
   .dcbv-ui *, .dcbv-ui *::before, .dcbv-ui *::after, .screen { animation: none !important; transition: none !important; }
   .rotate-phone { transform: rotate(-90deg); }
 }
+
+/* Zusatzknöpfe auf Touch, gesperrte Teamwahl, Mod-Hinweis */
+.dcbv-ui .tc-hook, .dcbv-ui .tc-view { display: none; width: 52px; height: 52px; padding: 12px; }
+.dcbv-ui .tc[data-mode="heli"] .tc-hook, .dcbv-ui .tc[data-mode="heli"] .tc-view, .dcbv-ui .tc[data-mode="vehicle"] .tc-view { display: block; }
+.dcbv-ui .tc-hook { right: calc(16px + env(safe-area-inset-right)); bottom: 166px; }
+.dcbv-ui .tc-view { right: calc(184px + env(safe-area-inset-right)); bottom: 176px; }
+.dcbv-ui .locked { opacity: .45; pointer-events: none; }
+.dcbv-ui .dp-quit { align-self: flex-start; }
+.dcbv-ui .mod-info { position: absolute; left: 48px; bottom: 16px; margin: 0; font-size: 13px; color: var(--sand, #cdb892); }

@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { aus } from '../engine/aus.js';
 import { vec2, vec3, vec4, float, texture, uniform, positionWorld, positionWorldDirection, cameraPosition, exp2, exp, mix, smoothstep, saturate, dot, max, pow, fog, equirectUV, normalize, mx_noise_float, time, reflector } from 'three/tsl';
 import { pixels, dataTex, json } from '../engine/assets.js';
 import { HALF, N, WATER_Y, OASIS } from './layout.js';
@@ -16,9 +17,9 @@ export async function buildSky(scene, renderer, look, H, boxes, q) {
   const uSun = uniform(sun), fogC = vec3(...K.fog), glow = vec3(...K.glow), tint = vec3(...(K.tint || [1, 1, 1]));
   const dome = d => { const uv = equirectUV(vec3(d.x, max(d.y, .004), d.z)); const c = exp2(texture(tex, vec2(uv.x, uv.y.oneMinus())).rgb.mul(12).sub(7)).mul(tint), s = saturate(dot(d, uSun)); const hz = exp(max(d.y, 0).mul(look === 'sturm' ? -2.2 : -9)); return mix(c, airColor(s), hz.mul(look === 'sturm' ? .97 : .8)).add(vec3(...K.sun).mul(smoothstep(.99985, .99996, s).mul(look === 'sturm' ? 2 : 60))); };
   const airColor = s => fogC.add(glow.mul(pow(s, 6).mul(.55).add(pow(s, 48).mul(.8))));
-  scene.backgroundNode = dome(normalize(positionWorldDirection));
+  scene.backgroundNode = aus('himmel') ? airColor(float(0)) : dome(normalize(positionWorldDirection));
   // Umgebungslicht aus demselben Himmel (ohne Sonnenscheibe)
-  { const s = new THREE.Scene(), m = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, fog: false }); const d = normalize(positionWorld); const ground = vec3(.42, .31, .21).mul(look === 'mittag' ? .95 : .6); m.colorNode = mix(ground, dome(d).min(9), smoothstep(-.05, .03, d.y)); s.add(new THREE.Mesh(new THREE.SphereGeometry(50, 48, 32), m)); const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(s, 0, .1, 100).texture; scene.environmentIntensity = K.env; }
+  { const s = new THREE.Scene(), m = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, fog: false }); const d = normalize(positionWorld); const ground = vec3(.42, .31, .21).mul(look === 'mittag' ? .95 : .6); m.colorNode = mix(ground, dome(d).min(9), smoothstep(-.05, .03, d.y)); s.add(new THREE.Mesh(new THREE.SphereGeometry(50, 48, 32), m)); const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(s, 0, .1, 100).texture; scene.environmentIntensity = K.env; if (aus('himmel')) scene.environment = null; }
   // Hoehennebel mit Streulicht zur Sonne
   const dens = uniform(K.dens), ray = positionWorld.sub(cameraPosition), dist = ray.length(), dy = ray.y.mul(K.fall), h0 = exp(cameraPosition.y.sub(14).mul(-K.fall)), k = dy.abs().lessThan(1e-3).select(float(1), exp(dy.negate()).oneMinus().div(dy.abs().lessThan(1e-3).select(float(1), dy)));
   const amt = exp(dist.mul(dens).mul(h0).mul(k).negate()).oneMinus(); scene.fogNode = fog(airColor(saturate(dot(ray.div(dist.max(.01)), uSun))), saturate(amt));

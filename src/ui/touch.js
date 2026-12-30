@@ -6,7 +6,7 @@ const BUTTONS = [
   // id, Beschriftung, Art: hold = gehalten, toggle = umschalten
   ['fire', 'Feuern', 'hold'], ['aim', 'Zielen', 'toggle'], ['jump', 'Springen', 'hold'], ['crouch', 'Ducken', 'toggle'],
   ['reload', 'Nachladen', 'hold'], ['use', 'Einsteigen', 'hold'], ['swap', 'Wechseln', 'hold'], ['grenade', 'Granate', 'hold'],
-  ['up', 'Schub hoch', 'hold'], ['down', 'Schub runter', 'hold'], ['board', 'Rangliste', 'hold'], ['pause', 'Pause', 'hold'],
+  ['hook', 'Lasthaken', 'hold'], ['view', 'Ansicht wechseln', 'hold'], ['up', 'Schub hoch', 'hold'], ['down', 'Schub runter', 'hold'], ['board', 'Rangliste', 'hold'], ['pause', 'Pause', 'hold'],
 ];
 const RADIUS = 52, MIN_HOLD = 100; // ms: kurze Tipper bleiben mindestens so lange sichtbar
 
@@ -35,6 +35,7 @@ export class Touch {
     this.#look(this.lookZone);
     this.root.addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('touchstart', () => { if (!this.state.enabled) { this.state.enabled = true; this.hooks.onEnable?.(); } }, { passive: true });
+    addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && this.state.enabled && !matchMedia('(pointer: coarse)').matches) { this.state.enabled = false; this.hooks.onDisable?.(); } }, true);
   }
 
   #set(id, v) { this.state.buttons[id] = v; setCls(this.el[id], 'on', v); }
