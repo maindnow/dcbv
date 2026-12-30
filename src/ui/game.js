@@ -186,7 +186,7 @@ export function createGame(ui) {
   const board = h('div', { class: 'board', role: 'table', 'aria-label': 'Rangliste' },
     teamIds.map((id) => {
       const total = h('b'), body = h('tbody');
-      const rows = Array.from({ length: 16 }, () => {
+      const rows = Array.from({ length: 17 }, () => {
         const c = [h('td'), h('td'), h('td'), h('td')];
         const tr = h('tr', { hidden: true }, c);
         body.append(tr);
