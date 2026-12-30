@@ -1,0 +1,9 @@
+// Spielt im Browser und macht Bilder. node tools/shots/play.cjs "<query>" <skript.js> <ausgabe-praefix> [w] [h] [touch]
+// Das Skript ist eine async-Funktion (h) => {}; h: page, shot(name), ev(fn,arg), sim(sekunden)
+const { chromium } = require('playwright'), path = require('path');
+(async () => {
+  const [, , qs, script, pre, w = 960, h = 540, touch] = process.argv; const b = await chromium.launch({ args: ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'] }); const c = await b.newContext({ viewport: { width: +w, height: +h }, hasTouch: !!touch, isMobile: !!touch, deviceScaleFactor: +(process.env.DSF || 1) }); const p = await c.newPage(); let n = 0; const seen = new Set(); p.on('console', m => { const t = m.text().slice(0, 700); if (/^\[vite\]/.test(t) || m.type() === 'debug' || seen.has(t) || n++ > 25) return; seen.add(t); console.log(m.type(), t); }); p.on('pageerror', e => { if (n++ < 25) console.log('PAGE', e.stack.slice(0, 700)); });
+  const t0 = Date.now(); await p.goto((process.env.URL || 'http://localhost:5180/') + qs); await p.waitForFunction('window.done', null, { timeout: 170000 }).catch(() => console.log('Zeit abgelaufen')); console.log('bereit nach', ((Date.now() - t0) / 1000).toFixed(1), 's');
+  const H = { page: p, ev: (f, a) => p.evaluate(f, a), shot: async n => { await p.screenshot({ path: `${pre}${n}.png`, timeout: 90000 }); console.log('Bild', n, ((Date.now() - t0) / 1000).toFixed(1)); }, sim: s => p.evaluate(s => { const g = DCBV.g; for (let i = 0; i < s * 30; i++) g.update(1 / 30); }, s), frames: n => p.evaluate(async n => { for (let i = 0; i < n; i++) { DCBV.frame(performance.now(), true); await new Promise(r => setTimeout(r, 0)); } }, n) };
+  try { await require(path.resolve(script))(H); } catch (e) { console.log('Skriptfehler', e.message.slice(0, 900)); } await b.close();
+})();

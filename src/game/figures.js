@@ -1,0 +1,31 @@
+// Sichtbare Soldaten: Skelettmodell mit Clips, Waffe in der Hand. Ohne Modell zeichnet sie eine einfache Ersatzfigur.
+import * as THREE from 'three/webgpu';
+import { clone } from 'three/addons/utils/SkeletonUtils.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { applyMats, modelMat, TEAM } from '../engine/materials.js';
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const far = new Map();
+// Waffe fuer die Aussenansicht: alles in einem Netz, ein Zeichenaufruf
+export function thirdGun(g, id) { if (far.has(id)) return far.get(id); const L = []; g.scene.updateMatrixWorld(true); g.scene.traverse(o => { if (!o.isMesh || /glass|lens/.test(o.material.name)) return; const q = o.geometry.clone().applyMatrix4(o.matrixWorld), n = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color']) { const a = q.attributes[k]; if (a) n.setAttribute(k, a); } n.setIndex(q.index); L.push(n); }); const m = new THREE.Mesh(mergeGeometries(L.every(x => x.attributes.color && x.attributes.color.itemSize === L[0].attributes.color.itemSize) ? L : L.map(x => { x.deleteAttribute('color'); x.setAttribute('color', new THREE.BufferAttribute(new Float32Array(x.attributes.position.count * 4).fill(1), 4)); return x; })), modelMat('gunmetal', 'kestrel', { far: true, key: 'far' })); m.castShadow = true; far.set(id, m); return m; }
+export class Figures {
+  constructor(scene, tmpl, guns) { this.scene = scene; this.t = tmpl; this.guns = guns; this.map = new Map(); this.f = 0; this.chuteG = new THREE.SphereGeometry(2.6, 18, 7, 0, 6.283, 0, 1.15); }
+  make(u) {
+    const o = { root: new THREE.Group(), clip: '', acts: {}, bones: {}, gun: null, gid: '' }; if (this.t) { const s = clone(this.t.scene); applyMats(s, u.team); o.body = s; s.traverse(b => { if (b.isMesh || b.isSkinnedMesh) b.frustumCulled = false; if (b.name && !o.bones[b.name]) o.bones[b.name] = b; }); const alt = (u.name.charCodeAt(0) + u.name.length) % 2; for (const [n, v] of [['kopf_helm', !alt], ['kopf_tuch', !!alt]]) s.traverse(b => { if (b.name.startsWith(n)) b.visible = v; }); o.mix = new THREE.AnimationMixer(s); for (const a of this.t.animations) o.acts[a.name] = o.mix.clipAction(a); for (const n of ['death_1', 'death_2']) if (o.acts[n]) { o.acts[n].setLoop(THREE.LoopOnce); o.acts[n].clampWhenFinished = true; } o.root.add(s); }
+    else { const c = new THREE.MeshStandardNodeMaterial(); c.color.setRGB(...TEAM[u.team].paint); c.roughness = .9; const b = new THREE.Mesh(new THREE.CapsuleGeometry(.24, .95, 6, 14).translate(0, .8, 0), c), h = new THREE.Mesh(new THREE.SphereGeometry(.14, 16, 12).translate(0, 1.62, 0), c); b.castShadow = h.castShadow = true; const s = new THREE.Group(); s.add(b, h); o.body = s; o.root.add(s); const w = o.bones.waffe = new THREE.Group(); w.position.set(.2, 1.25, -.35); s.add(w); }
+    this.scene.add(o.root); this.map.set(u, o); return o;
+  }
+  play(o, n, fade = .18) { if (o.clip === n || !o.mix) return; const a = o.acts[n] || o.acts.idle; if (!a) return; const p = o.acts[o.clip]; a.reset().play(); if (p && p !== a) { a.crossFadeFrom(p, fade, true); } o.clip = n; }
+  update(g, dt, cam, hideMe) {
+    this.f++; let i = 0; for (const u of g.units) {
+      i++; const o = this.map.get(u) || this.make(u); const d = Math.hypot(cam.position.x - u.p.x, cam.position.z - u.p.z), closed = u.veh && u.veh.kind === 'tank', show = !(u.isMe && hideMe) && !closed && (u.alive || u.deadT < 9) && (u.hp > 0 || u.deadT !== undefined) && d < 520; o.root.visible = show; if (!show) { o.clip === 'death_1' || o.clip === 'death_2' ? 0 : 0; continue; }
+      if (u.veh) { const v = u.veh, l = v.local(v.role(u.seat)[0]); if (l) { const p = v.body.point(l.x, l.y - v.cy, l.z, _p); o.root.position.set(p.x, p.y, p.z); o.root.quaternion.set(...v.body.q); const a = v.aim[u.seat], gn = v.def.seats[u.seat].role; if (/gun[LR]/.test(gn) || (gn === 'gunner' && v.kind === 'car')) o.root.quaternion.multiply(_q.setFromAxisAngle(_y, a.yaw)); if (this.sitY) o.root.translateY(-this.sitY); } } else { o.root.position.set(u.p.x, u.p.y, u.p.z); o.root.quaternion.setFromAxisAngle(_y, u.yaw); }
+      if (o.mix) {
+        let n; if (!u.alive) n = u.deathAnim; else if (u.veh) n = u.veh.kind === 'car' && u.seat === 1 && o.acts.gunner ? 'gunner' : 'sit'; else if (u.swim) n = 'swim'; else if (!u.ground && u.v.y < -2.5) n = 'fall'; else if (u.throwT > .3) n = 'throw'; else if (u.rl > 0 && u.speed < 1) n = 'reload'; else { const s = Math.sin(u.yaw), c = Math.cos(u.yaw), f = -(u.v.x * s + u.v.z * c), r = u.v.x * c - u.v.z * s, v = u.speed || 0; n = v < .5 ? (u.stance === 'crouch' ? 'crouch' : 'idle') : u.stance === 'crouch' ? 'crouch_walk' : Math.abs(r) > Math.abs(f) * 1.3 ? (r > 0 ? 'strafe_R' : 'strafe_L') : f < -.3 ? 'back' : v > 5.6 ? 'sprint' : v > 3 ? 'run' : 'walk'; }
+        this.play(o, n, !u.alive ? .08 : .18); o.acc = (o.acc || 0) + dt; const every = d < 45 ? 1 : d < 120 ? 2 : 4; if ((this.f + i) % every === 0) { const base = { walk: 1.5, run: 4.4, sprint: 7, crouch_walk: 1.6, strafe_L: 3, strafe_R: 3, back: 2.6 }[n]; const a = o.acts[n]; if (a) a.timeScale = base ? clamp(u.speed / base, .5, 1.6) : 1; o.mix.update(o.acc); o.acc = 0; const ch = o.bones.brust; if (ch && u.alive && !u.veh) ch.rotateX(u.pitch * .8); }
+      } else { const k = u.alive ? 0 : Math.min(1, (u.deadT || 0) * 2.5); o.body.rotation.x = k * 1.5; o.body.scale.y = u.stance === 'crouch' && !u.veh ? .72 : 1; }
+      const w = u.veh ? '' : u.slots[u.active] || ''; if (o.gid !== w) { o.gid = w; if (o.gun) { o.gun.removeFromParent(); o.gun = null; } const G = this.guns[w], h = o.bones.waffe; if (G && h) { o.gun = thirdGun(G, w).clone(); h.add(o.gun); } } if (o.gun) o.gun.visible = u.alive || u.deadT < 4;
+      if (u.chute && u.alive) { if (!o.chute) { const m = modelMat('fabric', u.team, { key: 'chute', far: true }); m.side = THREE.DoubleSide; const ge = this.chuteG; if (!ge.attributes.color) ge.setAttribute('color', new THREE.BufferAttribute(new Float32Array(ge.attributes.position.count * 4).fill(.6), 4)); o.chute = new THREE.Mesh(ge, m); o.chute.position.y = 3.6; o.chute.scale.y = .75; o.chute.castShadow = true; o.root.add(o.chute); } o.chute.visible = true; } else if (o.chute) o.chute.visible = false;
+    }
+  }
+}
+const _p = {}, _q = new THREE.Quaternion(), _y = new THREE.Vector3(0, 1, 0);

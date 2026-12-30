@@ -8,6 +8,7 @@ G = Kantenabnutzung (1 = blankes Metall), B = Staub-Hoehenverlauf (1 = unten).
 Das Spiel baut daraus Lack, Abrieb und Staub im Shader. UVs sind unnoetig.
 """
 import bpy, bmesh, math, random
+import numpy as np
 from mathutils import Vector, Matrix, Euler
 from mathutils.bvhtree import BVHTree
 
@@ -207,22 +208,27 @@ def bake_masks(max_edge=.25, ao_dist=.6, samples=20, seed=1, height=None):
         d = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(0, 1)))
         if .05 < d.length < 1: dirs.append(d.normalized())
     for o in os:
-        me = o.data; mw = o.matrix_world; N = mw.to_3x3(); bm = bmesh.new(); bm.from_mesh(me); bm.verts.ensure_lookup_table()
+        me = o.data; mw = o.matrix_world; N = mw.to_3x3(); bm = bmesh.new(); bm.from_mesh(me); bm.normal_update(); bm.verts.ensure_lookup_table()
         edge = [0.] * len(bm.verts)
         for v in bm.verts:
             for e in v.link_edges:
                 if len(e.link_faces) == 2 and e.is_convex: edge[v.index] = max(edge[v.index], min(1, e.calc_face_angle(0) / math.radians(40)))
-        col = me.color_attributes.get('Col') or me.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER'); cache = {}
-        for li, l in enumerate(me.loops):
-            nr = l.normal; key = (l.vertex_index, round(nr.x, 1), round(nr.y, 1), round(nr.z, 1))
-            if key not in cache:
-                n = (N @ nr).normalized(); p = mw @ me.vertices[l.vertex_index].co; q = n.to_track_quat('Z', 'Y'); occ = 0
+        bm.free(); n = len(me.loops)
+        # gesammelt lesen und schreiben: Einzelzugriff auf l.normal / col.data ist rund 100-mal langsamer
+        cn = np.empty(n * 3, np.float32); me.corner_normals.foreach_get('vector', cn); cn = cn.reshape(n, 3).tolist()
+        vi = np.empty(n, np.int32); me.loops.foreach_get('vertex_index', vi); vi = vi.tolist()
+        co = [mw @ v.co for v in me.vertices]; out = np.empty((n, 4), np.float32); cache = {}
+        for li in range(n):
+            i = vi[li]; nr = cn[li]; key = (i, round(nr[0], 1), round(nr[1], 1), round(nr[2], 1)); c = cache.get(key)
+            if c is None:
+                w = (N @ Vector(nr)).normalized(); p = co[i]; q = w.to_track_quat('Z', 'Y'); occ = 0
                 for d in dirs:
-                    h = tree.ray_cast(p + n * .004, q @ d, ao_dist)
+                    h = tree.ray_cast(p + w * .004, q @ d, ao_dist)
                     if h[0] is not None: occ += 1 - .7 * h[3] / ao_dist
-                cache[key] = (max(.05, 1 - occ / samples), edge[l.vertex_index], 1 - min(1, max(0, (p.z - lo) / (hi - lo + 1e-6))), 1)
-            col.data[li].color = cache[key]
-        me.color_attributes.active_color = col; bm.free()
+                c = cache[key] = (max(.05, 1 - occ / samples), edge[i], 1 - min(1, max(0, (p.z - lo) / (hi - lo + 1e-6))), 1)
+            out[li] = c
+        col = me.color_attributes.get('Col') or me.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER')
+        col.data.foreach_set('color', out.ravel()); me.color_attributes.active_color = col
 
 def tris(): return sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in _meshes())
 

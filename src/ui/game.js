@@ -291,8 +291,8 @@ export function createGame(ui) {
       vIcon.innerHTML = vehicleIcon(def.model || v.id, kind);
       vName.textContent = v.name ?? def.name;
     }
-    setText(vSeat, SEAT[role] ?? role ?? '');
-    setCls(el, 'in-heli', kind === 'heli'); setCls(el, 'in-tank', kind === 'tank');
+    setText(vSeat, role === 'driver' && kind === 'heli' ? 'Pilot' : SEAT[role] ?? role ?? '');
+    setCls(el, 'in-heli', kind === 'heli' && role === 'driver'); setCls(el, 'in-tank', kind === 'tank');
     const max = def.hp || 100, frac = v.hp <= 1 ? v.hp : v.hp / max;
     setScaleX(vHp, frac);
     setCls(vehCard, 'critical', frac < .3);

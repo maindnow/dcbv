@@ -11,9 +11,9 @@
   ],
   "vehicles": [
     { "type": "skarab", "team": "kestrel", "x": -385, "z": 190 }, { "type": "skarab", "team": "kestrel", "x": -378, "z": 200 }, { "type": "dogge", "team": "kestrel", "x": -375, "z": 222 },
-    { "type": "reiher", "team": "kestrel", "x": -430, "z": 185 }, { "type": "hornisse", "team": "kestrel", "x": -440, "z": 235 },
+    { "type": "reiher", "team": "kestrel", "x": -414, "z": 198 }, { "type": "hornisse", "team": "kestrel", "x": -435, "z": 237 },
     { "type": "skarab", "team": "garde", "x": 385, "z": -180 }, { "type": "skarab", "team": "garde", "x": 378, "z": -190 }, { "type": "dogge", "team": "garde", "x": 375, "z": -212 },
-    { "type": "reiher", "team": "garde", "x": 430, "z": -175 }, { "type": "hornisse", "team": "garde", "x": 440, "z": -225 }
+    { "type": "reiher", "team": "garde", "x": 414, "z": -188 }, { "type": "hornisse", "team": "garde", "x": 435, "z": -227 }
   ],
   "looks": {
     "mittag": { "name": "Harte Mittagssonne", "hdri": "mittag" }, "abend": { "name": "Goldener Abend", "hdri": "abend" }, "sturm": { "name": "Staubsturm", "hdri": "sturm" }

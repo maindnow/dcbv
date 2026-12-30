@@ -2,11 +2,11 @@
 export const CONTROLS = [
   ['Zu Fuss', [
     ['W A S D', 'Bewegen'], ['Maus', 'Umsehen'], ['Linke Maustaste', 'Feuern'], ['Rechte Maustaste', 'Zielen'],
-    ['Umschalt', 'Sprinten'], ['Leertaste', 'Springen'], ['C', 'Ducken'], ['R', 'Nachladen'], ['1 bis 5', 'Waffe und Gerät'], ['G', 'Granate'],
+    ['Umschalt', 'Sprinten'], ['Leertaste', 'Springen'], ['C', 'Ducken'], ['R', 'Nachladen'], ['Q', 'Ziel markieren'], ['1 bis 5', 'Waffe und Gerät'], ['G', 'Granate'],
   ]],
   ['Fahrzeug und Heli', [
-    ['E', 'Ein- und aussteigen'], ['F1 bis F5', 'Sitz wechseln'], ['W / S', 'Gas, im Heli Schub'], ['A / D', 'Lenken, im Heli drehen'],
-    ['Maus', 'Turm, im Heli neigen'], ['H', 'Lasthaken'], ['M', 'Radiosender wechseln'],
+    ['E', 'Ein- und aussteigen'], ['1 bis 5', 'Sitz wechseln'], ['W / S', 'Gas, im Heli Schub'], ['A / D', 'Lenken, im Heli drehen'],
+    ['Maus', 'Turm, im Heli neigen'], ['H', 'Lasthaken'], ['M / N', 'Nächster Radiotitel, Radio aus'], ['V', 'Aussenansicht'],
   ]],
   ['Übersicht', [['Tab halten', 'Rangliste'], ['Esc', 'Pause']]],
 ];
