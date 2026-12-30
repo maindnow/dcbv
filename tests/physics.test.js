@@ -1,0 +1,9 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { Physics, Body } from '../src/engine/physics.js'; import { N } from '../src/world/layout.js';
+const flat = () => new Physics(new Float32Array(N * N).fill(10));
+test('Strahl trifft Boden und Quader', () => { const p = flat(); p.addBox(0, 11, -20, 1, 1, 1, .5, 'metal'); let h = p.ray(0, 11, 0, 0, 0, -1, 100); assert.equal(h.mat, 'metal'); assert.ok(h.t > 18 && h.t < 19.2); h = p.ray(30, 12, 0, 0, -1, 0, 50); assert.ok(Math.abs(h.t - 2) < .02); assert.equal(h.ny, 1); });
+test('Strahl nach oben trifft nichts', () => assert.equal(flat().ray(0, 12, 0, 0, 1, 0, 500), null));
+test('Figur wird aus Wand geschoben, steigt auf Stufe', () => { const p = flat(); p.addBox(0, 11, 0, 1, 1, 1, 0); const a = { x: 1.1, y: 10, z: 0 }; assert.ok(p.push(a, .35, 1.8)); assert.ok(a.x >= 1.349); p.addBox(5, 10.2, 0, 1, .2, 1, 0); assert.ok(Math.abs(p.ground(5, 0, 10.6) - 10.4) < 1e-6); });
+test('gedrehter Quader: Schub zeigt nach aussen', () => { const p = flat(); p.addBox(0, 11, 0, 3, 1, .2, Math.PI / 4); const a = { x: .2, y: 10, z: .2 }; p.push(a, .35, 1.8); const b = p.boxes[0], lz = a.x * b.s + a.z * b.c; assert.ok(Math.abs(lz) >= .549); });
+test('Starrkoerper faellt und kommt zur Ruhe', () => { const p = flat(), b = new Body(1000, [1, .5, 2]); b.p.y = 13; const pts = []; for (const x of [-1, 1]) for (const y of [-.5, .5]) for (const z of [-2, 2]) pts.push([x, y, z]); for (let i = 0; i < 1200; i++) { b.step(1 / 120); b.collide(p, pts); } assert.ok(Math.abs(b.p.y - 10.5) < .12, 'y=' + b.p.y); assert.ok(Math.hypot(b.v.x, b.v.y, b.v.z) < .3); });
+test('Yaw stimmt mit Blickrichtung -Z ueberein', () => { const b = new Body(1, [1, 1, 1]); b.setYaw(.7); const d = b.dir(0, 0, -1); assert.ok(Math.abs(d.x + Math.sin(.7)) < 1e-9 && Math.abs(b.yaw() - .7) < 1e-9); });

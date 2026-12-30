@@ -1,0 +1,37 @@
+import * as THREE from 'three/webgpu';
+import { pass, mrt, output, normalView, velocity, vec2, vec3, vec4, float, uniform, mix, smoothstep, saturate, screenUV, renderOutput, dot, pow, max, Fn, packNormalToRGB, unpackRGBToNormal, sample, interleavedGradientNoise, screenCoordinate, time, luminance, depthPass } from 'three/tsl';
+import { ao } from 'three/addons/tsl/display/GTAONode.js';
+import { traa } from 'three/addons/tsl/display/TRAANode.js';
+import { bloom } from 'three/addons/tsl/display/BloomNode.js';
+import { godrays } from 'three/addons/tsl/display/GodraysNode.js';
+import { bilateralBlur } from 'three/addons/tsl/display/BilateralBlurNode.js';
+import { motionBlur } from 'three/addons/tsl/display/MotionBlur.js';
+import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
+
+export const QUALITY = {
+  niedrig: { scale: .7, tex: 512, aniso: 2, shadow: 1024, shadowR: 55, soft: 1.5, terrain: 0, lod: 90, reflect: 0, ao: 0, taa: false, bloom: true, rays: 0, mblur: 0, veg: .35, props: 140, parts: 500 },
+  mittel: { scale: .85, tex: 1024, aniso: 4, shadow: 2048, shadowR: 70, soft: 2, terrain: 1, lod: 130, reflect: .35, ao: .5, taa: true, bloom: true, rays: 0, mblur: 5, veg: .65, props: 210, parts: 900 },
+  hoch: { scale: 1, tex: 1024, aniso: 8, shadow: 4096, shadowR: 90, soft: 2.5, terrain: 1, lod: 180, reflect: .5, ao: .5, taa: true, bloom: true, rays: 28, mblur: 8, veg: 1, props: 300, parts: 1400 },
+  ultra: { scale: 1, tex: 1024, aniso: 16, shadow: 4096, shadowR: 110, soft: 3, terrain: 1, lod: 260, reflect: .75, ao: 1, taa: true, bloom: true, rays: 48, mblur: 12, veg: 1.4, props: 420, parts: 2000 },
+};
+export async function createRenderer(canvas, { forceWebGL = false } = {}) {
+  const r = new THREE.WebGPURenderer({ canvas, antialias: false, forceWebGL, powerPreference: 'high-performance' }); await r.init();
+  r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.AgXToneMapping; return r;
+}
+export function createPipeline(renderer, scene, camera, sky, q, opt = {}) {
+  const pipe = new THREE.RenderPipeline(renderer), K = sky.look, u = { expo: uniform(K.expo), hurt: uniform(0), blur: uniform(opt.motionBlur === false ? 0 : .55), flash: uniform(0), scope: uniform(0), supp: uniform(0) };
+  const sp = pass(scene, camera), needN = q.ao > 0, needV = q.taa || q.mblur > 0; const m = { output }; if (needN) m.normal = packNormalToRGB(normalView); if (needV) m.velocity = velocity; if (needN || needV) sp.setMRT(mrt(m));
+  if (needN) sp.getTexture('normal').type = THREE.UnsignedByteType;
+  const color = sp.getTextureNode('output'), depth = sp.getTextureNode('depth'); let c = color;
+  if (q.ao) { const n = sample(uv => unpackRGBToNormal(sp.getTextureNode('normal').sample(uv))), a = ao(depth, n, camera); a.resolutionScale = q.ao; a.radius.value = .9; a.thickness.value = 1.2; a.scale.value = 1.15; a.samples.value = q.ao < 1 ? 8 : 16; a.useTemporalFiltering = q.taa; const k = a.getTextureNode().r, lum = saturate(luminance(color.rgb).mul(.35)); c = vec4(color.rgb.mul(mix(k, float(1), lum.mul(.5))), color.a); }
+  if (q.rays) { const g = godrays(depth, camera, sky.light); g.raymarchSteps.value = q.rays; g.density.value = .55; g.maxDensity.value = .42; g.distanceAttenuation.value = 1.6; g.setResolutionScale?.(.5); const b = bilateralBlur(g.getTextureNode(), null, 3, .1); c = vec4(c.rgb.add(vec3(...K.glow).mul(b.r).mul(K === undefined ? 0 : .16)), c.a); }
+  if (q.taa) c = traa(c, depth, sp.getTextureNode('velocity'), camera);
+  if (q.mblur) { const v = sp.getTextureNode('velocity').xy.mul(u.blur), l = v.length().max(1e-6); c = motionBlur(c.getTextureNode ? c.getTextureNode() : c, v.mul(l.min(.045).div(l)).mul(vec2(.5, -.5)), q.mblur); }
+  if (q.bloom) c = c.add(bloom(c, .22, .6, 1.15));
+  // Farbkorrektur: Belichtung, AgX, Lift/Gain, Saettigung, Kontrast, Vignette, Korn
+  const grade = Fn(() => {
+    const g = K.grade, d = screenUV.sub(.5), vig = smoothstep(.95, .25, d.mul(vec2(1.05, 1)).length()); let x = c.rgb.mul(u.expo).add(vec3(1, .95, .85).mul(u.flash));
+    x = renderOutput(vec4(x, 1), THREE.AgXToneMapping, THREE.SRGBColorSpace).rgb; x = x.mul(vec3(...g.gain)).add(vec3(...g.lift)); const l = luminance(x); x = mix(vec3(l), x, u.hurt.mul(-.6).add(g.sat)); x = saturate(x); const s = x.mul(x).mul(x.mul(-2).add(3)); x = mix(x, s, (g.con - 1) * 3.2 + .12);
+    x = x.mul(vig.mul(.32).add(.68)); x = mix(x, x.mul(vec3(1, .35, .28)), u.hurt.mul(smoothstep(.2, .75, d.length()))); x = x.mul(smoothstep(.15, .7, d.length()).mul(u.supp).mul(-.55).add(1)); return vec4(x.add(interleavedGradientNoise(screenCoordinate.xy.add(time.mul(60).fract().mul(97))).sub(.5).mul(.018)), 1);
+  })(); pipe.outputColorTransform = false; pipe.outputNode = q.taa ? grade : fxaa(grade); pipe.uniforms = u; pipe.scenePass = sp; return pipe;
+}

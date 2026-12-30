@@ -16,6 +16,6 @@
     { "type": "reiher", "team": "garde", "x": 430, "z": -175 }, { "type": "hornisse", "team": "garde", "x": 440, "z": -225 }
   ],
   "looks": {
-    "mittag": { "name": "Harte Mittagssonne", "hdri": "goegap" }, "abend": { "name": "Goldener Abend", "hdri": "rogland_sunset" }, "sturm": { "name": "Staubsturm", "hdri": "aarfontein_pan" }
+    "mittag": { "name": "Harte Mittagssonne", "hdri": "mittag" }, "abend": { "name": "Goldener Abend", "hdri": "abend" }, "sturm": { "name": "Staubsturm", "hdri": "sturm" }
   }
 }
