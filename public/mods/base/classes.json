@@ -1,0 +1,6 @@
+{
+  "sturm": { "name": "Sturm", "primary": ["falke"], "secondary": ["sperling", "basalt"], "gadgets": ["splitter"], "grenades": 3, "text": "Vorne dabei, Flaggen holen." },
+  "stuetze": { "name": "Stütze", "primary": ["amboss"], "secondary": ["sperling", "basalt"], "gadgets": ["medpack", "splitter"], "grenades": 1, "text": "Dauerfeuer und Heilung." },
+  "spaeher": { "name": "Späher", "primary": ["lanze"], "secondary": ["basalt", "sperling"], "gadgets": ["splitter"], "grenades": 2, "text": "Weite Schüsse, Ziele markieren." },
+  "pionier": { "name": "Pionier", "primary": ["brecher", "falke"], "secondary": ["sperling", "basalt"], "gadgets": ["donner", "brenner"], "grenades": 0, "text": "Jagt Panzer, repariert Fahrzeuge." }
+}

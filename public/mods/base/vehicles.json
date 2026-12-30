@@ -1,0 +1,18 @@
+{
+  "skarab": { "name": "Skarab", "kind": "car", "model": "skarab", "hp": 420, "armor": 0.55, "maxSpeed": 31, "accel": 11, "turn": 1.0, "mass": 1400, "wheelR": 0.42, "respawn": 25, "liftable": true,
+    "seats": [ { "role": "driver" }, { "role": "gunner", "weapon": "mg50" }, { "role": "pass" } ], "engine": "engine_skarab", "text": "110 km/h, MG auf der Lafette. Hängt auch am Reiher." },
+  "dogge": { "name": "Dogge", "kind": "tank", "model": "dogge", "hp": 1000, "armor": 0.06, "maxSpeed": 15, "accel": 5, "turn": 0.9, "mass": 18000, "respawn": 50,
+    "seats": [ { "role": "driver", "weapon": "kanone75", "weapon2": "coax" }, { "role": "gunner", "weapon": "coax" } ], "engine": "engine_dogge", "text": "75-mm-Kanone und Panzerung. Langsam." },
+  "reiher": { "name": "Reiher", "kind": "heli", "model": "reiher", "hp": 650, "armor": 0.4, "maxSpeed": 48, "lift": 1.0, "mass": 4200, "respawn": 45, "hook": true, "mobileSpawn": true,
+    "seats": [ { "role": "driver" }, { "role": "gunL", "weapon": "mgTuer" }, { "role": "gunR", "weapon": "mgTuer" }, { "role": "pass0" }, { "role": "pass1" } ], "engine": "heli_reiher", "text": "Hebt den Skarab an und ist mobiler Einstiegspunkt." },
+  "hornisse": { "name": "Hornisse", "kind": "heli", "model": "hornisse", "hp": 560, "armor": 0.35, "maxSpeed": 60, "lift": 1.15, "mass": 3600, "respawn": 60,
+    "seats": [ { "role": "driver", "weapon": "raketen" }, { "role": "gunner", "weapon": "bugkanone" } ], "engine": "heli_hornisse", "text": "14 Raketen und Bugkanone." },
+  "weapons": {
+    "mg50": { "name": "12-mm-MG", "damage": 38, "vsArmor": 0.35, "rpm": 520, "auto": true, "velocity": 900, "heat": 0.022, "spread": 0.4, "sound": "shot_mg50" },
+    "mgTuer": { "name": "Tür-MG", "damage": 26, "vsArmor": 0.25, "rpm": 850, "auto": true, "velocity": 850, "heat": 0.014, "spread": 0.7, "sound": "shot_mgtuer" },
+    "coax": { "name": "Koaxial-MG", "damage": 24, "vsArmor": 0.1, "rpm": 700, "auto": true, "velocity": 850, "heat": 0.016, "spread": 0.4, "sound": "shot_mgtuer" },
+    "kanone75": { "name": "75-mm-Kanone", "damage": 420, "splash": 6.5, "rpm": 14, "velocity": 220, "gravity": 0.6, "projectile": "shell", "spread": 0.05, "sound": "shot_kanone" },
+    "raketen": { "name": "Raketen", "damage": 190, "splash": 6, "rpm": 240, "mag": 14, "reload": 9, "velocity": 130, "gravity": 0.15, "projectile": "rocket", "spread": 0.7, "sound": "shot_rakete" },
+    "bugkanone": { "name": "20-mm-Bugkanone", "damage": 46, "vsArmor": 0.8, "splash": 1.6, "rpm": 420, "auto": true, "velocity": 700, "heat": 0.028, "spread": 0.5, "sound": "shot_bugkanone" }
+  }
+}

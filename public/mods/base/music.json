@@ -1,0 +1,10 @@
+{
+  "menu": { "id": "menu", "title": "Vor dem Konvoi", "artist": "DCBV Soundtrack", "file": "music_menu.mp3" },
+  "radio": [
+    { "id": "brandung", "title": "Brandung ohne Meer", "artist": "Die Salzpfannen", "style": "Surf-Rock", "file": "music_brandung.mp3" },
+    { "id": "staubteufel", "title": "Staubteufel", "artist": "Fuzz Karawane", "style": "Psychedelic Rock", "file": "music_staubteufel.mp3" },
+    { "id": "nachtfahrt", "title": "Nachtfahrt Naruun", "artist": "Oase 77", "style": "Desert Funk", "file": "music_nachtfahrt.mp3" }
+  ],
+  "sieg": { "id": "sieg", "title": "Sieg", "file": "music_sieg.mp3" },
+  "niederlage": { "id": "niederlage", "title": "Niederlage", "file": "music_niederlage.mp3" }
+}

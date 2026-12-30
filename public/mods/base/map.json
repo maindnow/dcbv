@@ -1,0 +1,21 @@
+{
+  "name": "Broken Valley", "size": 1024, "tickets": 200, "time": 1200, "bots": 12,
+  "teams": { "kestrel": { "name": "Kestrel-Koalition", "short": "KST", "color": "#5fb4ff" }, "garde": { "name": "Meridian-Garde", "short": "MRD", "color": "#ff8a3c" } },
+  "bases": [ { "id": "base_kestrel", "name": "Flugfeld West", "team": "kestrel", "x": -400, "z": 210, "yaw": -1.2 }, { "id": "base_garde", "name": "Depot Ost", "team": "garde", "x": 400, "z": -200, "yaw": 1.95 } ],
+  "flags": [
+    { "id": "A", "letter": "A", "name": "Oase", "x": -20, "z": 20, "r": 26 },
+    { "id": "B", "letter": "B", "name": "Dorf Naruun", "x": -150, "z": -140, "r": 26 },
+    { "id": "C", "letter": "C", "name": "Pumpstation", "x": 160, "z": 150, "r": 26 },
+    { "id": "D", "letter": "D", "name": "Radarhügel", "x": 60, "z": -290, "r": 22 },
+    { "id": "E", "letter": "E", "name": "Wadi-Brücke", "x": -90, "z": 260, "r": 22 }
+  ],
+  "vehicles": [
+    { "type": "skarab", "team": "kestrel", "x": -385, "z": 190 }, { "type": "skarab", "team": "kestrel", "x": -378, "z": 200 }, { "type": "dogge", "team": "kestrel", "x": -375, "z": 222 },
+    { "type": "reiher", "team": "kestrel", "x": -430, "z": 185 }, { "type": "hornisse", "team": "kestrel", "x": -440, "z": 235 },
+    { "type": "skarab", "team": "garde", "x": 385, "z": -180 }, { "type": "skarab", "team": "garde", "x": 378, "z": -190 }, { "type": "dogge", "team": "garde", "x": 375, "z": -212 },
+    { "type": "reiher", "team": "garde", "x": 430, "z": -175 }, { "type": "hornisse", "team": "garde", "x": 440, "z": -225 }
+  ],
+  "looks": {
+    "mittag": { "name": "Harte Mittagssonne", "hdri": "goegap" }, "abend": { "name": "Goldener Abend", "hdri": "rogland_sunset" }, "sturm": { "name": "Staubsturm", "hdri": "aarfontein_pan" }
+  }
+}

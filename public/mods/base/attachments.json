@@ -1,0 +1,8 @@
+{
+  "reflex": { "name": "Reflexvisier", "slot": "top", "model": "a_reflex", "adsFov": 50, "text": "Freie Sicht, roter Punkt." },
+  "scope4": { "name": "Zielfernrohr 4x", "slot": "top", "model": "a_scope4", "adsFov": 18, "adsTime": 1.2, "scope": "scope4", "text": "Für 100 bis 300 Meter." },
+  "scope8": { "name": "Zielfernrohr 8x", "slot": "top", "model": "a_scope8", "adsFov": 9, "adsTime": 1.3, "scope": "scope8", "text": "Für 300 Meter und mehr." },
+  "suppressor": { "name": "Schalldämpfer", "slot": "muzzle", "model": "a_suppressor", "velocity": 0.9, "damage": 0.94, "silent": true, "text": "Kein Punkt auf der Karte, weniger Mündungsfeuer." },
+  "foregrip": { "name": "Vordergriff", "slot": "bottom", "model": "a_foregrip", "recoil": 0.75, "text": "25 Prozent weniger Rückstoss." },
+  "laser": { "name": "Lasermodul", "slot": "side", "model": "a_laser", "spreadHip": 0.6, "text": "40 Prozent engere Streuung aus der Hüfte." }
+}
