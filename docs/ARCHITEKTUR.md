@@ -76,4 +76,9 @@ export class UI {
 `state`: `{hp, stamina, team, classId, weapon:{id,name,ammo,reserve,mode,reload(0..1),heat}, slots:[ids], active, grenades, gadget, spread(px), ads(0..1), scope:null|'scope4'|'scope8', stance, heading(rad), pos:{x,z}, tickets:{kestrel,garde}, time, flags:[{id,name,letter,x,z,owner,progress(-1..1),contested,sx,sy,dist,visible}], units:[{x,z,team,kind,heading,me,squad}], vehicle:null|{id,name,seat,hp,speedKmh,altitude,throttle,pitch,roll,weapon,ammo,reload,lock,hasHook,hookState,seats:[bool]}, radio:null|{track,artist}, prompt:null|text, fps, ping, players:[{name,team,k,d,score,alive}], respawnIn, spawns:[{id,name,x,z,team,ok}], underFire(0..1)}`
 
 ## Modding
-Alles Spielbare steht als JSON in `public/mods/base/`. Weitere Mods: Ordner `public/mods/<name>/` mit gleichnamigen JSON-Dateien (nur Abweichungen) und optional `main.js` mit `export default (api) => {}`. Laden per `?mod=<name>`.
+Alles Spielbare steht als JSON in `public/mods/base/`. Ein Mod ist ein Ordner `public/mods/<name>/` mit gleichnamigen JSON-Dateien, die nur Abweichungen enthalten, und optional `main.js` mit `export default (api) => {}`. Laden per `?mod=<name>`, mehrere mit Komma.
+
+`mod.json` ist freiwillig: `name`, `files` (welche JSON-Dateien geladen werden) und `main` (Skript). Ohne `mod.json` probiert das Spiel alle bekannten Dateien und `main.js`. Das Menü zeigt unten, welche Mods aktiv sind. Vorlage: `public/mods/beispiel/`.
+
+`api`: `data`, `THREE`, `audio`, `game`, `scene`, `on(ereignis, funktion)`. Ereignisse: `round`, `spawn`, `update`, `end`.
+

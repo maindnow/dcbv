@@ -1,0 +1,1 @@
+{ "id": "beispiel", "name": "Schneller Falke (Beispiel-Mod)", "version": "1.0.0", "files": ["weapons", "vehicles"], "main": "main.js" }
