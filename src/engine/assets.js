@@ -16,4 +16,10 @@ export async function texArray(names, suffix, size, srgb, aniso, tick) {
   const t = new THREE.DataArrayTexture(buf, size, size, names.length); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; return t;
 }
 const gl = new GLTFLoader(), cache = new Map();
+// Eingebettete Bilder über <img> laden: Eingebettete Seiten verbieten fetch auf blob-Adressen
+class BlobBilder extends THREE.Loader {
+  constructor(m) { super(m); this.isImageBitmapLoader = true; }
+  load(u, ok, _, err) { const im = new Image(), m = this.manager; m.itemStart(u); im.onload = () => createImageBitmap(im, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).then(b => { ok(b); m.itemEnd(u); }, e => { err?.(e); m.itemError(u); m.itemEnd(u); }); im.onerror = e => { err?.(e); m.itemError(u); m.itemEnd(u); }; im.src = u; }
+}
+gl.register(p => { p.textureLoader = new BlobBilder(p.options.manager); return { name: 'blob-bilder' }; });
 export function glb(p) { if (!cache.has(p)) cache.set(p, gl.loadAsync(url(p)).catch(e => { console.warn('Modell fehlt:', p, e.message || e); return null; })); return cache.get(p); }
