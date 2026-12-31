@@ -10,7 +10,7 @@ export class Kaskaden extends THREE.ShadowBaseNode {
   static get type() { return 'Kaskaden'; }
   constructor(light, scene, sun, q, fern) {
     super(light); const n = aus('kaskaden') ? 1 : Math.max(1, q.casc ?? 1), F = q.shadowR, R = n === 1 ? [F] : n === 2 ? [F * .24, F * 1.1] : [F * .15, F * .5, F * 1.75], G = n === 1 ? [q.shadow] : n === 2 ? [q.shadow / 2, q.shadow] : R.map(() => q.shadow / 2);
-    this.R = R; this.sun = sun; this.fern = fern; this.takt = n === 1 ? [1] : n === 2 ? [1, 2] : [1, 2, 3]; this.bild = 0; this.uBild = uniform(0); this.dreh = !!q.taa; this.vorn = new THREE.Vector3(); this.mitte = new THREE.Vector3(); this.quer = new THREE.Vector3(0, 1, 0).cross(sun).normalize(); this.hoch = sun.clone().cross(this.quer).normalize();
+    this.R = R; this.sun = sun; this.fern = fern; this.takt = n === 1 ? [q.terrain === 0 ? 2 : 1] : n === 2 ? [1, 2] : [1, 2, 3]; this.bild = 0; this.uBild = uniform(0); this.dreh = !!q.taa; this.vorn = new THREE.Vector3(); this.mitte = new THREE.Vector3(); this.quer = new THREE.Vector3(0, 1, 0).cross(sun).normalize(); this.hoch = sun.clone().cross(this.quer).normalize();
     this.L = R.map((r, i) => { const l = new Quelle(), S = light.shadow.clone(), t = 2 * r / G[i]; S.mapSize.set(G[i], G[i]); Object.assign(S.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: TIEFE }); S.camera.updateProjectionMatrix(); S.bias = -(t * .7 + .008) / TIEFE; S.normalBias = Math.max(.012, t * 1.2); S.radius = q.soft; if (q.soft) S.filterNode = n > 2 ? halbschatten(this, r, i) : scheibe(this, S, G[i]); S.autoUpdate = false; S.needsUpdate = true; l.shadow = S; l.name = 'Kaskade ' + i; scene.add(l, l.target); return l; });
     this.N = this.L.map(l => shadow(l, l.shadow));
   }

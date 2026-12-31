@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { aus } from '../engine/aus.js';
-import { vec2, vec3, vec4, float, texture, uniform, positionWorld, positionWorldDirection, cameraPosition, exp2, exp, mix, smoothstep, saturate, dot, max, pow, acos, asin, output, equirectUV, normalize, mx_noise_float, time, reflector, pmremTexture, normalWorldGeometry, normalWorld, Fn } from 'three/tsl';
+import { vec2, vec3, vec4, float, texture, uniform, positionWorld, positionWorldDirection, cameraPosition, exp2, exp, mix, smoothstep, saturate, dot, max, pow, acos, asin, output, equirectUV, normalize, mx_noise_float, time, reflector, pmremTexture, normalWorldGeometry, normalWorld, vertexStage, Fn } from 'three/tsl';
 import { pixels, dataTex, json } from '../engine/assets.js';
 import { HALF, N, WATER_Y, OASIS } from './layout.js';
 import { Atmosphere, irradiance, wolken } from './atmosphere.js';
@@ -12,7 +12,7 @@ import { Kaskaden } from '../engine/schatten.js';
 // staub: bodennaher Staub { d: Dichte je m, h: Abnahme je m, tv: Dicke nach oben, alb: Farbe }, volum: zusätzlicher Staub in Lichtstrahlen, wolken: Helligkeit [Sonne, Schatten] oder null
 export const LOOKS = {
   mittag: { elev: 48, e0: 6.2, mie: 1.6, g: .78, weite: 4, env: .6, fuell: 1.3, staub: { d: .00010, h: .012, tv: .03, alb: [.95, .88, .76] }, volum: .0012, wolken: [.34, 1.5], expo: 1, grade: { lift: [.0, .001, .004], gain: [1.0, 1.0, .985], sat: 1.06, con: 1.12, kalt: [.94, 1, 1.08], warm: [1.015, 1, .97] }, gust: .25 },
-  abend: { hdri: 'mittag', elev: 9.5, e0: 9.6, mie: 2.4, g: .8, weite: 5.5, env: .6, fuell: 1.35, blau: [.88, 1, 1.16], staub: { d: .00016, h: .014, tv: .022, alb: [.97, .88, .74] }, volum: .0042, wolken: [.42, 1.5], expo: 1, grade: { lift: [.0, .002, .008], gain: [1.03, 1.0, .97], sat: 1.14, con: 1.2, kalt: [.87, .99, 1.17], warm: [1.06, 1, .88] }, gust: .2 },
+  abend: { hdri: 'mittag', elev: 9.5, e0: 9.6, mie: 2.4, g: .8, weite: 5.5, env: .6, fuell: 1.35, blau: [.88, 1, 1.16], staub: { d: .00016, h: .014, tv: .022, alb: [.97, .88, .74] }, volum: .0042, wolken: [.42, 1.5], expo: 1, grade: { lift: [.0, .002, .008], gain: [1.03, 1.0, .97], sat: 1.14, con: 1.2, kalt: [.89, .99, 1.14], warm: [1.075, 1, .83] }, gust: .2 },
   sturm: { elev: 26, e0: 8, mie: 4, g: .74, weite: 4, env: .7, fuell: 1.1, staub: { d: .0052, h: .006, tv: .9, alb: [.97, .80, .56] }, volum: 0, wolken: null, expo: 1.2, grade: { lift: [.004, .002, .0], gain: [1.03, .99, .93], sat: 1.0, con: 1.1, kalt: [1, 1, 1], warm: [1.02, 1, .96] }, gust: 1 },
 };
 const V = a => vec3(a[0], a[1], a[2]), PI = Math.PI;
@@ -55,7 +55,9 @@ export async function buildSky(scene, renderer, look, H, boxes, q) {
   scene.environmentIntensity = K.fuell;
   // Luftperspektive: jede Farbe hat ihre eigene Sichtweite, bodennaher Staub nimmt mit der Höhe ab
   const ray = positionWorld.sub(cameraPosition), dist = ray.length(), dy = ray.y.mul(D.h), klein = dy.abs().lessThan(1e-3), k = klein.select(float(1), exp(dy.negate()).oneMinus().div(klein.select(float(1), dy)));
-  scene.fogNode = Fn(() => { const td = dist.mul(dens).mul(exp(cameraPosition.y.sub(14).mul(-D.h))).mul(k).toVar(), c = dot(ray.div(dist.max(.01)), uSun).clamp(-1, 1).toVar(), t = V(ext).mul(dist).add(td).toVar(), a = exp(t.negate()).toVar(); return vec4(output.rgb.mul(a).add(luft(c).mul(dist).add(staub(c).mul(td)).div(t.max(1e-5)).mul(a.oneMinus())), output.a); })();
+  const td = dist.mul(dens).mul(exp(cameraPosition.y.sub(14).mul(-D.h))).mul(k), cS = dot(ray.div(dist.max(.01)), uSun).clamp(-1, 1), tau = V(ext).mul(dist).add(td), weg = exp(tau.negate()), quelle = luft(cS).mul(dist).add(staub(cS).mul(td)).div(tau.max(1e-5)).mul(weg.oneMinus());
+  const ecke = q.terrain === 0 ? vertexStage : x => x, durch = ecke(weg), dazu = ecke(quelle); // niedrig: je Eckpunkt statt je Bildpunkt
+  scene.fogNode = Fn(() => vec4(output.rgb.mul(durch).add(dazu), output.a))();
   // Sonne mit Schattenkaskaden
   const light = new THREE.DirectionalLight(0xffffff, 1); light.castShadow = true; light.colorNode = V(dir); const kas = new Kaskaden(light, scene, sun, q, fern); light.shadow.shadowNode = kas; light.target.position.set(0, 0, 0); light.position.copy(sun).multiplyScalar(350); scene.add(light, light.target); light.target.updateMatrixWorld();
   // Für Lichtstrahlen: Sonnenanteil der Streuung je Meter und Abschwächung
