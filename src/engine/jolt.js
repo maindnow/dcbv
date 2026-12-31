@@ -24,6 +24,9 @@ export class JoltWelt {
   quaderWeg(b) { this.weg(this.box.get(b)); this.box.delete(b); }
   voxNeu(k, neu) { let L = this.vox.get(k); if (!L) { this.vox.set(k, L = []); neu = k.bloecke; } for (const b of neu) { this.weg(L[b.i]); L[b.i] = b.m?.idx.length ? this.fest(this.formNetz(b.m), k.x, k.y, k.z, 0) : null; } }
   wecke(x, y, z, r) { const J = this.J; this.v.Set(x - r, y - r, z - r); this.v2.Set(x + r, y + r, z + r); const B = new J.AABox(this.v, this.v2); this.bpf ||= new J.BroadPhaseLayerFilter(); this.olf ||= new J.ObjectLayerFilter(); this.bi.ActivateBodiesInAABox(B, this.bpf, this.olf); J.destroy(B); }
+  voxWeg(k) { for (const b of this.vox.get(k) || []) this.weg(b); this.vox.delete(k); }
+  // Speicher zurückgeben, bevor eine neue Welt entsteht: der wasm-Speicher ist fest
+  ende() { for (const f of this.formen.values()) f.Release(); this.formen.clear(); this.J.destroy(this.welt); this.welt = null; }
   // --- Formen (gemerkt nach Mass) ---
   form(key, mk) { let f = this.formen.get(key); if (!f) { f = mk(); f.AddRef(); this.formen.set(key, f); } return f; }
   formBox(a, b, c) { const J = this.J; [a, b, c] = [a, b, c].map(v => Math.max(.01, Math.round(v * 200) / 200)); return this.form(`b${a},${b},${c}`, () => { const v = new J.Vec3(a, b, c), f = new J.BoxShape(v, Math.min(.03, Math.min(a, b, c) * .3)); J.destroy(v); return f; }); }

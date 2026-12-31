@@ -9,7 +9,8 @@ import { aus } from './aus.js';
 
 export const SCHATTEN = 2;
 const IMMER = aus('nahstufen'); // Prüfschalter: Fernstufen auch von nah ansehen
-export const bereit = () => MS.ready;
+let geht = false; // ohne WebAssembly bleiben die Netze ungekürzt, das Spiel startet trotzdem
+export const bereit = () => Promise.resolve(MS.ready).then(() => { geht = MS.supported; }, e => console.warn('Vereinfacher fehlt, Fernstufen bleiben ungekürzt:', e?.message || e));
 const KALT = [.6, .66, .7], mats = new Map(), geos = new Map();
 function fernMat(team, burn) {
   const key = team + (burn ? '|burn' : ''); if (mats.has(key)) return mats.get(key);
@@ -28,7 +29,7 @@ export function vereinen(teile, team, q, { haut = false, figur = false, fehler =
     if (haut) { g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(flach(geo.attributes.skinIndex)), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(flach(geo.attributes.skinWeight), 4)); }
     g.setAttribute('aFarbe', fuellen(n, 3, (tarn ? [1, 1, 1] : s.farbe).map((v, i) => v * kalt[i]))); g.setAttribute('aArt', fuellen(n, 4, [s.rau, s.metall, tarn, s.staub])); g.setIndex(geo.index ? [...geo.index.array] : Array.from({ length: n }, (_, i) => i)); if (m) g.applyMatrix4(m); return g;
   });
-  const g = mergeGeometries(L); if (q < 1 && MS.supported) { const at = g.attributes, idx = new Uint32Array(g.index.array), [neu] = MS.simplifyWithAttributes(idx, at.position.array, 3, at.normal.array, 3, [.25, .25, .25], null, Math.max(36, Math.floor(idx.length / 3 * q) * 3), fehler, ['Permissive', 'Prune']);
+  const g = mergeGeometries(L); if (q < 1 && geht) { const at = g.attributes, idx = new Uint32Array(g.index.array), [neu] = MS.simplifyWithAttributes(idx, at.position.array, 3, at.normal.array, 3, [.25, .25, .25], null, Math.max(36, Math.floor(idx.length / 3 * q) * 3), fehler, ['Permissive', 'Prune']);
     const [karte, zahl] = MS.compactMesh(neu); for (const k of Object.keys(at)) { const a = at[k], o = new a.array.constructor(zahl * a.itemSize); for (let i = 0; i < karte.length; i++) if (karte[i] !== 0xffffffff) o.set(a.array.subarray(i * a.itemSize, (i + 1) * a.itemSize), karte[i] * a.itemSize); g.setAttribute(k, new THREE.BufferAttribute(o, a.itemSize)); } g.setIndex(new THREE.BufferAttribute(zahl > 65535 ? neu : new Uint16Array(neu), 1)); }
   g.computeBoundingSphere(); return g;
 }
@@ -55,7 +56,7 @@ export function fernFahrzeug(model, type, team, burn = 0) {
   const fern = []; for (const [k, L] of G) { const name = k === model ? 'rumpf' : k.name, rad = name.startsWith('wheel'), g = merk([type, team, name].join(), () => { inv.copy(k.matrixWorld).invert(); return vereinen(L.map(x => ({ geo: x.geometry, mat: roh(x), m: new THREE.Matrix4().multiplyMatrices(inv, x.matrixWorld) })), team, rad ? .22 : .2, { fehler: rad ? .02 : .006 }); }), m = new THREE.Mesh(g, fernMat(team, burn)); m.castShadow = m.receiveShadow = true; m.layers.set(SCHATTEN); k.add(m); fern.push(m); }
   return { nah, fern, weit: false };
 }
-export function stufeFahrzeug(F, d) { if (IMMER) d += WEIT + 5; const w = d > WEIT + (F.weit ? -4 : 4); if (w === F.weit) return; F.weit = w; for (const x of F.nah) x.visible = !w; for (const m of F.fern) m.layers.set(w ? 0 : SCHATTEN); }
+export function stufeFahrzeug(F, d) { if (IMMER) d += WEIT + 5; const w = d > WEIT + (F.weit ? -4 : 4); if (w === F.weit) return; F.weit = w; for (const x of F.nah) x.layers.set(w ? 31 : 0); for (const m of F.fern) m.layers.set(w ? 0 : SCHATTEN); }
 
 // ---------- Waffen in der Hand ----------
 export function fernWaffe(scene, id, st) { return merk('waffe' + id + st, () => { const L = []; scene.updateMatrixWorld(true); scene.traverse(o => { if (o.isMesh && !/glass|lens/.test(roh(o))) L.push({ geo: o.geometry, mat: roh(o), m: o.matrixWorld.clone() }); }); return vereinen(L, 'kestrel', st ? .05 : .25, { fehler: st ? .05 : .015 }); }); }

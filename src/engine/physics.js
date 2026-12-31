@@ -17,6 +17,7 @@ export class Physics {
   }
   // Voxelkörper im selben Raster: Hüllquader mit Verweis .vox; bewegliche Quader (Kisten, Fässer) wandern mit moveBox
   addVox(k) { const b = this.addBox(k.x, k.y, k.z, k.h[0], k.h[1], k.h[2], k.yaw, k.mat, { vox: k }); this.boxes.pop(); k.box = b; return b; }
+  zurueck(b) { this.boxes.push(b); this._cells(b.x - b.ex, b.z - b.ez, b.x + b.ex, b.z + b.ez, c => c.push(b)); return b; }
   removeBox(b) { this._cells(b.x - b.ex, b.z - b.ez, b.x + b.ex, b.z + b.ez, c => { const i = c.indexOf(b); if (i >= 0) c.splice(i, 1); }); const i = this.boxes.indexOf(b); if (i >= 0) this.boxes.splice(i, 1); }
   moveBox(b, x, y, z, hx, hy, hz, yaw) { this._cells(b.x - b.ex, b.z - b.ez, b.x + b.ex, b.z + b.ez, c => { const i = c.indexOf(b); if (i >= 0) c.splice(i, 1); }); Object.assign(b, { x, y, z, hx, hy, hz, yaw, c: Math.cos(yaw), s: Math.sin(yaw) }); b.ex = Math.abs(b.c) * hx + Math.abs(b.s) * hz; b.ez = Math.abs(b.s) * hx + Math.abs(b.c) * hz; this._cells(x - b.ex, z - b.ez, x + b.ex, z + b.ez, c => c.push(b)); }
   boxAbstand(b, x, y, z) { const dx = x - b.x, dz = z - b.z; return Math.hypot(Math.max(0, Math.abs(dx * b.c - dz * b.s) - b.hx), Math.max(0, Math.abs(y - b.y) - b.hy), Math.max(0, Math.abs(dx * b.s + dz * b.c) - b.hz)); }

@@ -97,6 +97,7 @@ export class Zerstoerung {
   }
   // Halt haben Randproben, hinter denen Boden oder ein anderes Bauteil liegt; nur von oben hält nichts
   halt = (k, i, j, z) => { if (k.art === 'fels') return true; const o = (a, n) => n > 6 ? a <= 1 ? -1 : a >= n - 2 ? 1 : 0 : 0; for (const v of [[o(i, k.n[0]), 0, 0], [0, j <= 1 ? -1 : 0, 0], [0, 0, o(z, k.n[2])]]) { if (!v[0] && !v[1] && !v[2]) continue; const w = k.aussen((i + v[0] * 1.4) * k.s[0] - k.h[0], (j + v[1] * 1.4) * k.s[1] - k.h[1], (z + v[2] * 1.4) * k.s[2] - k.h[2], _w); if (this.ph.fest(w.x, w.y, w.z, k)) return true; } return false; };
-  heil() { this.log.length = 0; const L = this.koerper.filter(k => k.g); for (const k of L) k.heil(); return L; }
+  // Neue Runde: Felsen auffüllen, Wände wieder zu einfachen Quadern machen. Liefert { fels, wand }
+  heil() { this.log.length = 0; const fels = [], wand = []; this.koerper = this.koerper.filter(k => { if (k.quader) { this.ph.removeBox(k.box); this.ph.zurueck(k.quader); wand.push(k); return false; } if (k.g) { k.heil(); fels.push(k); } return true; }); return { fels, wand }; }
 }
 const _w = {}, _q = [];

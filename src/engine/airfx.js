@@ -105,7 +105,7 @@ class Ribbons {
 export class AirFX {
   constructor(scene, sky, ph, fx, q) {
     this.ph = ph; this.fx = fx; this.q = q; this.on = { wirbel: !aus('wirbel'), diamanten: !aus('diamanten'), abwind: !aus('abwind') };
-    this.plumes = new Plumes(scene, q); this.ribbons = new Ribbons(scene, sky, q); this.heli = new Map(); this.rk = new WeakMap(); this._p = {};
+    this.plumes = new Plumes(scene, q); this.ribbons = new Ribbons(scene, sky, q); this.heli = new WeakMap(); this.rk = new WeakMap(); this._p = {};
   }
   plume(...a) { if (this.on.diamanten) this.plumes.add(...a); }
   // Beim Laden: Strahl und Band einmal zeichnen, damit die Shader uebersetzt sind

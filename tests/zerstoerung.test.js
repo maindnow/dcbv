@@ -22,3 +22,6 @@ test('Netz ist geschlossen und zeigt nach aussen, nur berührte Blöcke werden n
 test('Felsbogen: Durchgang offen, Pfeiler hält, Dach trägt', () => {
   const ph = new Physics(H.slice()), z = new Zerstoerung(ph), [k] = baueFelsen(z, FELSEN.slice(0, 1)), dx = Math.sin(k.yaw), dz = Math.cos(k.yaw); assert.equal(ph.ray(k.x - dx * 14, 13, k.z - dz * 14, dx, 0, dz, 28), null); assert.ok(ph.ground(k.x, k.z) > 18, 'Dach'); assert.ok(Math.abs(ph.ground(k.x, k.z, 14) - 10) < .01, 'Boden darunter'); const s = k.aussen(10, 0, 0); assert.ok(ph.ray(s.x - dx * 14, 13, s.z - dz * 14, dx, 0, dz, 28), 'Pfeiler');
 });
+test('Neue Runde: Wände werden wieder einfache Quader und behalten keine Voxelkörper', () => {
+  const { ph, z } = welt(), n = ph.boxes.length, f = z.koerper.length; for (let r = 0; r < 3; r++) { z.spreng(z.rund({ x: 0, y: 11, z: 0, r: .8, art: 'rakete' })); assert.ok(z.koerper.length > f); const { wand } = z.heil(); assert.ok(wand.length > 0); assert.equal(z.koerper.length, f); assert.equal(ph.boxes.length, n); assert.ok(Math.abs(ph.ray(0, 11, 5, 0, 0, -1, 20).t - 4.8) < .02); }
+});
