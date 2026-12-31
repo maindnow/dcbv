@@ -44,9 +44,9 @@ Poly Haven, CC0 1.0. Geladen und umgewandelt mit `tools/fetch_assets.py`.
 | sandstone_cracks | https://polyhaven.com/a/sandstone_cracks | hard |
 | dry_ground_rocks | https://polyhaven.com/a/dry_ground_rocks | dirt |
 | rock_face_03 | https://polyhaven.com/a/rock_face_03 | cliff |
-| cliff_side | https://polyhaven.com/a/cliff_side | layers |
+| cliff_side | https://polyhaven.com/a/cliff_side | layers (Helligkeitsverlauf entfernt) |
 | mud_cracked_dry_03 | https://polyhaven.com/a/mud_cracked_dry_03 | mud |
-| gravel_road | https://polyhaven.com/a/gravel_road | road |
+| rocky_trail_02 | https://polyhaven.com/a/rocky_trail_02 | road (Rauheit korrigiert, Helligkeitsverlauf entfernt) |
 | rocky_trail | https://polyhaven.com/a/rocky_trail | grit |
 | rough_plaster_broken | https://polyhaven.com/a/rough_plaster_broken | plaster |
 | beige_wall_001 | https://polyhaven.com/a/beige_wall_001 | stucco |
@@ -61,6 +61,29 @@ Poly Haven, CC0 1.0. Geladen und umgewandelt mit `tools/fetch_assets.py`.
 | kloofendal_48d_partly_cloudy_puresky | https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky | mittag |
 | wasteland_clouds_puresky | https://polyhaven.com/a/wasteland_clouds_puresky | abend |
 | kloofendal_28d_misty_puresky | https://polyhaven.com/a/kloofendal_28d_misty_puresky | sturm |
+
+## Bodenschichten (`public/assets/boden/`)
+
+Poly Haven, CC0 1.0. Geladen und umgerechnet mit `tools/world/boden.py`: Farben auf eine gemeinsame Palette gebracht, eingebranntes Grosslicht entfernt.
+Je Schicht: `_d` Farbe (sRGB), `_m` Verdeckung/Rauheit/Metall in R/G/B, `_nh` drei graue Drittel (Normale x, Normale y im OpenGL-Format, Höhe).
+
+| Poly-Haven-Name | Link | im Spiel |
+|---|---|---|
+| sandy_gravel_02 | https://polyhaven.com/a/sandy_gravel_02 | sand |
+| rocky_trail | https://polyhaven.com/a/rocky_trail | kies |
+| dry_ground_rocks | https://polyhaven.com/a/dry_ground_rocks | erde |
+| sandstone_cracks | https://polyhaven.com/a/sandstone_cracks | platte |
+| mud_cracked_dry_03 | https://polyhaven.com/a/mud_cracked_dry_03 | schlamm |
+| rocky_trail_02 | https://polyhaven.com/a/rocky_trail_02 | piste |
+| dry_river_pebbles | https://polyhaven.com/a/dry_river_pebbles | geroell |
+| rock_face_03 | https://polyhaven.com/a/rock_face_03 | fels |
+| cliff_side | https://polyhaven.com/a/cliff_side | baender |
+
+Reifenprofil (`reifen`) und Trittspuren (`tritte`) sind selbst berechnet.
+
+## Verfahren im Gelände
+
+Eigene Umsetzung, kein fremder Code übernommen. Vorbilder für die Methode: Terrain3D (MIT, https://github.com/TokisanGames/Terrain3D) für Clipmap-Ringe, Grund/Auflage/Mischwert, Höhenmischung und Entkachelung; Losasso und Hoppe, «Geometry Clipmaps» (2004); Parallaxe und Mischband der Entkachelung nach allgemein bekannten Verfahren.
 
 ## Schrift
 

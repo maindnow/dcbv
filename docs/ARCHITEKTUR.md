@@ -93,6 +93,11 @@ Alles Spielbare steht als JSON in `public/mods/base/`. Ein Mod ist ein Ordner `p
 - Mehrspieler: Gastgeber meldet `hooks.onSpreng(e)` genau einmal je Sprengung, Gäste rufen `W.spreng(e)` (still nachholen: `W.spreng(e, true)` über `W.sprengLog`). `W.heil()` stellt alles zurück.
 - Schalter: `?aus=voxel`, `jolt`, `recast`, `ragdoll`. Nach einem Paketwechsel `npm run wasm`.
 
+## Gelände
+- `tools/world/boden.py` (Bodentexturen) und `tools/world/bake.mjs` (Höhe, Masken, Feinnormalen, Umland; braucht python3 mit Pillow). Danach immer `tools/world/bake_ao.mjs` und abgeleitete Dateien (Wegnetz) neu backen.
+- `W.terrain.userData`: `krater(x, z, radius, tiefe)` ändert `ph.H`, Höhentextur und Brandkarte und liefert den Bereich `{x0,z0,x1,z1}`; `heil()` setzt alles zurück; `hoeren.push(f)` meldet Änderungen.
+- Prüfschalter: `?aus=clipmap`, `?aus=splatting`, `?aus=clutter`, `?aus=rauschen`. Bilder ohne Spiel: `tools/shots/boden.cjs` mit `dev.html`.
+
 ## Mehrspieler im lokalen Netz: `server/`, `src/net/`
 `node server/server.mjs` liefert `spiel/` und `public/` aus und leitet unter `/netz` (WebSocket) weiter. Kein Internetdienst, keine Konten, nur Node-Bordmittel. Schalter: `--port 8080` (weicht auf den nächsten freien aus), `--kein-browser`, `--nur-lokal`.
 - **Gastgeber** (`gastgeber.js`): Der Browser des ersten Spielers rechnet die ganze Runde (`Game`). Ein Arbeiter gibt den Takt, wenn der Reiter im Hintergrund ist. 20 Zustände je Sekunde als Unterschied zum letzten (TCP hält die Reihenfolge, darum braucht es keine Bestätigung).
