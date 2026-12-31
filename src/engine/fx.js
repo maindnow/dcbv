@@ -38,7 +38,7 @@ class Sprites {
       const d = Math.sqrt(p.d); if (cam && p.al > 0 && d > s && (dx * fx + dy * fy + dz * fz) / d < kegel - s / d) continue;
       p.cs = Math.min(s, d * .8 + .3); flaeche += p.al > 0 ? Math.min(1, p.cs * p.cs * p.st / (p.d * hoch * hoch * seite + .01)) : 0; L.push(p);
     }
-    const bleibt = Math.min(1, this.budget / (flaeche + 1e-6)); if (bleibt < 1) { let n = 0; for (const p of L) { p.k = clamp01((bleibt * 1.12 - p.u) / .12); if (p.k > 0) L[n++] = p; } L.length = n; } else for (const p of L) p.k = 1;
+    this.flaeche = flaeche; const bleibt = Math.min(1, this.budget / (flaeche + 1e-6)); if (bleibt < 1) { let n = 0; for (const p of L) { p.k = clamp01((bleibt * 1.12 - p.u) / .12); if (p.k > 0) L[n++] = p; } L.length = n; } else for (const p of L) p.k = 1;
     if (this.art !== 1) L.sort((a, b) => b.d - a.d); // fern zuerst, sonst ueberdecken sich Schwaden falsch
     const [A, B, C, D] = this.buf, a = A.array, b = B.array, c = C.array, d = D.array;
     for (let i = 0; i < L.length; i++) {

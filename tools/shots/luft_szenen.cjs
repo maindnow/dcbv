@@ -48,6 +48,18 @@ module.exports = {
       let best; for (let x = B.x - 200; x <= B.x + 200; x += 25) for (let z = B.z - 200; z <= B.z + 200; z += 25) for (let k = 0; k < 8; k++) { const yaw = k * Math.PI / 4, fx = -Math.sin(yaw), fz = -Math.cos(yaw); let lo = 1e9, hi = -1e9, voll = 0; for (let d = 0; d <= 70; d += 5) { const h = ph.height(x + fx * d, z + fz * d); lo = Math.min(lo, h); hi = Math.max(hi, h); voll += ph.query(x + fx * d, z + fz * d, 6).length + (ph.water(x + fx * d, z + fz * d) > h ? 1 : 0); } const r = hi - lo + voll * 3; if (!best || r < best.r) best = { r, x, z, yaw, fx, fz }; }
       const { x, z, yaw, fx, fz } = best; v.body.p.x = x; v.body.p.z = z; v.body.p.y = ph.height(x, z) + v.cy + .1; v.body.setYaw(yaw); S.sim(2.6, true); const p = v.body.p; S.P.set(p.x + fx * 6 - fz * 13, 0, p.z + fz * 6 + fx * 13); S.P.y = ph.height(S.P.x, S.P.z) + 2.6; S.L.set(p.x - fx * 5, p.y + .5, p.z - fz * 5); S.f = 62; }); await shot(N);
   },
+  // Kosten einer grossen Explosion (k = 1.5) aus 18 m: Bildzeit bis die Grafikkarte fertig ist, Aufrufe, Schwaden, Ueberzeichnung, Rechenzeit
+  async kosten(h) {
+    console.log(JSON.stringify(await h.ev(async () => {
+      const g = DCBV.g, ph = g.ph, B = g.flags.find(f => f.id === 'B'), fx = DCBV.fx, R = DCBV.r; let x = B.x - 75, z = B.z + 75; for (let i = 0; i < 40 && ph.query(x, z, 26).length; i++) { x -= 9; z += 7; }
+      const dx = x - B.x, dz = z - B.z, l = Math.hypot(dx, dz), y = ph.height(x, z) + .3; S.P.set(x + dx / l * 18, 0, z + dz / l * 18); S.P.y = ph.height(S.P.x, S.P.z) + 1.8; S.L.set(x, y + 3, z); S.f = 75;
+      const fertig = async () => { const d = R.backend.device; if (d) return d.queue.onSubmittedWorkDone(); const gl = R.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); };
+      const mess = async name => { await S.bild(2); await fertig(); const T = []; for (let i = 0; i < 7; i++) { const t = performance.now(); await S.bild(1); await fertig(); T.push(performance.now() - t); } T.sort((a, b) => a - b); return { name, ms: Math.round(T[3]), calls: S.calls, tris: S.tris, rauch: fx.smoke.g.instanceCount, feuer: fx.flame.g.instanceCount, glut: fx.glow.g.instanceCount, flaeche: +(fx.smoke.flaeche + fx.flame.flaeche + fx.glow.flaeche).toFixed(2), pipelines: R._pipelines.caches.size }; };
+      const cpu = () => { const t = performance.now(); for (let i = 0; i < 30; i++) { DCBV.air.update(1 / 60, g, DCBV.cam); fx.update(1 / 60, DCBV.cam); } return +((performance.now() - t) / 30).toFixed(2); };
+      S.sim(.5); const aus = [], out = { webgpu: !!R.backend.isWebGPUBackend, bild: R.domElement.width + 'x' + R.domElement.height, cpuOhne: cpu() }; aus.push(await mess('ohne'));
+      fx.explosion(x, y, z, 1.5); S.sim(.3); aus.push(await mess('feuerball')); S.sim(.8); aus.push(await mess('wolke')); out.cpuMit = cpu(); S.sim(2); aus.push(await mess('saeule')); out.werte = aus; return out;
+    })));
+  },
   async wrack(h, shot, N) {
     await h.ev(() => { const g = DCBV.g, ph = g.ph, v = g.vehicles.find(v => v.type === 'skarab' && v.team === 'garde'), B = g.flags.find(f => f.id === 'B'), x = B.x - 34, z = B.z + 36; v.body.p.x = x; v.body.p.z = z; v.body.p.y = ph.height(x, z) + v.cy; v.sync(0); v.alive = false; v.setBurn(true); v.dead = 99; for (let i = 0; i < 6 * 30; i++) { if (Math.random() < 14 / 30) DCBV.fx.fire(x, v.body.p.y + .3, z, 1.2); S.sim(1 / 30); } S.P.set(x - 10, ph.height(x - 10, z + 12) + 2.6, z + 12); S.L.set(x, v.body.p.y + 3, z); S.f = 58; }); await shot(N);
   },

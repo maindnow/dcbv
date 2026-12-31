@@ -83,6 +83,8 @@ export class Jets {
   }
   update(dt, g) {
     if (g !== this.g) { this.reset(g); this.ereignisse = 0; }
+    // Mehrspieler: Jets werden noch nicht uebertragen, sonst traefen Mitspieler Bomben eines unsichtbaren Jets
+    if (g.gast || g.netz?.gaeste?.size) { if (this.list.length || this.bomben.length) this.reset(g); return; }
     if (!g.over && g.time >= this.next) { this.plane(g); this.ereignisse++; this.next = g.time + PAUSE[0] + this.rnd() * (PAUSE[1] - PAUSE[0]); }
     for (let i = this.list.length - 1; i >= 0; i--) {
       const j = this.list[i]; j.t += dt; if (j.t >= j.P.dur) { this.weg(j); this.list.splice(i, 1); continue; }
@@ -90,7 +92,7 @@ export class Jets {
       this.zeige(j, dt, g);
     }
     for (let i = this.bomben.length - 1; i >= 0; i--) if (this.faellt(this.bomben[i], dt, g)) this.bomben.splice(i, 1);
-    this.zeigeBomben();
+    if (!this.heiss) this.zeigeBomben();
     if (this.loops?.size && g.time - this.hoerT > .3) this.stopSound();
   }
   // Bombe so werfen, dass sie nach tf Sekunden am Zielpunkt ankommt
@@ -149,7 +151,7 @@ export class Jets {
   }
   // Beim Laden je Partei einen Jet zeichnen (ohne Sichtpruefung), damit kein Shader erst im Gefecht uebersetzt wird
   warm(an = true) {
-    if (!this.model) return; const L = ['kestrel', 'garde'].map(t => this.pool.find(q => q.team === t) || this.pool[this.pool.push(this.baue(t)) - 1]);
+    if (!this.model) return; this.heiss = an; const L = ['kestrel', 'garde'].map(t => this.pool.find(q => q.team === t) || this.pool[this.pool.push(this.baue(t)) - 1]);
     for (const o of L) { o.root.visible = an; o.root.position.set(0, -80, 0); o.kegel.visible = an; for (const m of [...o.netz, o.kegel]) m.frustumCulled = !an; o.belegt = false; }
     this.bombenNetz.setMatrixAt(0, _m.makeScale(0, 0, 0)); this.bombenNetz.count = an ? 1 : 0; this.bombenNetz.visible = an; this.bombenNetz.instanceMatrix.needsUpdate = true;
   }
