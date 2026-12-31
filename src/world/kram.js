@@ -1,7 +1,7 @@
 // Kulisse als Geometrie in den Kleinteil-Netzen (B.fein): kein eigenes Modell, kein eigenes Material, kein eigener Zeichenaufruf.
 // Jede Funktion bekommt K (Ort, Drehung, Zufall, Formen) in lokalen Achsen: a rechts, y hoch, f nach vorne. K.block = Kollision.
 import { L } from './layers.js'; import { mulberry } from './layout.js'; import { Rahmen, gitter, klotz, tuch, kabel, teile, rausch, UVK } from './bauteile.js';
-const HOLZ = [1.15, .95, .72], DUNKEL = [.86, .7, .54], TON = [[1.5, .72, .42], [1.35, .62, .36], [1.6, .95, .62], [1.1, .85, .66]], JUTE = [[1.25, 1.0, .68], [1.1, .86, .58], [1.4, 1.22, .92]], ROST = [.85, .5, .34], STOFF = [[1.35, .5, .34], [.5, .85, .95], [1.5, 1.3, .9], [1.4, .95, .4], [.95, .35, .3], [.55, .7, .5]], BLECH = [.95, .95, .93], ZIEGEL = [.95, .72, .5];
+const HOLZ = [1.6, 1.34, 1.04], DUNKEL = [1.3, 1.08, .86], TON = [[1.5, .72, .42], [1.35, .62, .36], [1.6, .95, .62], [1.1, .85, .66]], JUTE = [[1.25, 1.0, .68], [1.1, .86, .58], [1.4, 1.22, .92]], ROST = [.85, .5, .34], STOFF = [[1.35, .5, .34], [.5, .85, .95], [1.5, 1.3, .9], [1.4, .95, .4], [.95, .35, .3], [.55, .7, .5]], BLECH = [.95, .95, .93], ZIEGEL = [.95, .72, .5];
 const TEPPICH = [[[.95, .16, .12], [1.5, 1.1, .6], [.16, .2, .38]], [[.2, .32, .55], [1.4, 1.2, .85], [.85, .25, .15]], [[.7, .2, .16], [.2, .22, .28], [1.45, 1.15, .7]], [[1.2, .75, .3], [.6, .16, .12], [1.4, 1.25, .95]]], WARE = [[1.7, .5, .12], [1.5, .22, .1], [.45, .85, .2], [1.6, 1.2, .25], [.6, .16, .3], [1.3, .85, .4], [.9, .5, .22]];
 class Kram {
   constructor(B, x, y, z, yaw, weit) { Object.assign(this, { B, F: weit ? B.fein : B.nah, y0: y, R: new Rahmen(x, z, yaw), rnd: mulberry((x * 131 | 0) ^ (z * 977 | 0) ^ (y * 53 | 0)) }); }

@@ -8,6 +8,7 @@ import { stoff, TEAM } from './materials.js';
 import { aus } from './aus.js';
 
 export const SCHATTEN = 2;
+const IMMER = aus('nahstufen'); // Prüfschalter: Fernstufen auch von nah ansehen
 export const bereit = () => MS.ready;
 const KALT = [.5, .62, .74], mats = new Map(), geos = new Map();
 function fernMat(team, burn) {
@@ -42,6 +43,7 @@ export function fernFigur(body, team, kopf) {
   const F = { nah, mitte: netz('mitte', .42, .006), weit: netz('weit', .13, .03), st: -1 }; stufeFigur(F, 1e3); return F;
 }
 export function stufeFigur(F, d) {
+  if (IMMER) d += NAH + 1;
   const st = d < NAH - (F.st === 0 ? 0 : 2) ? 0 : d < MITTE - (F.st === 2 ? 5 : 0) ? 1 : 2; if (st === F.st) return st; F.st = st; for (const x of F.nah) x.visible = st === 0; F.mitte.visible = st < 2; F.mitte.layers.set(st === 0 ? SCHATTEN : 0); F.weit.visible = st === 2; return st;
 }
 
@@ -50,10 +52,10 @@ const DREHT = /^(wheel_(FL|FR|RL|RR)|turret_(yaw|pitch)|rotor_(main|tail)|gun[LR
 export function fernFahrzeug(model, type, team, burn = 0) {
   if (aus('fernstufen')) return null; model.updateMatrixWorld(true); const G = new Map(), nah = [], inv = new THREE.Matrix4();
   model.traverse(x => { if (!x.isMesh) return; nah.push(x); x.castShadow = false; if (/glass|lens/.test(roh(x)) && burn) return; let k = x; while (k !== model && !DREHT.test(k.name)) k = k.parent; if (!G.has(k)) G.set(k, []); G.get(k).push(x); });
-  const fern = []; for (const [k, L] of G) { const name = k === model ? 'rumpf' : k.name, rad = name.startsWith('wheel'), g = merk([type, team, name].join(), () => { inv.copy(k.matrixWorld).invert(); return vereinen(L.map(x => ({ geo: x.geometry, mat: roh(x), m: new THREE.Matrix4().multiplyMatrices(inv, x.matrixWorld) })), team, rad ? .2 : .16, { fehler: .02 }); }), m = new THREE.Mesh(g, fernMat(team, burn)); m.castShadow = m.receiveShadow = true; m.layers.set(SCHATTEN); k.add(m); fern.push(m); }
+  const fern = []; for (const [k, L] of G) { const name = k === model ? 'rumpf' : k.name, rad = name.startsWith('wheel'), g = merk([type, team, name].join(), () => { inv.copy(k.matrixWorld).invert(); return vereinen(L.map(x => ({ geo: x.geometry, mat: roh(x), m: new THREE.Matrix4().multiplyMatrices(inv, x.matrixWorld) })), team, rad ? .22 : .2, { fehler: rad ? .02 : .006 }); }), m = new THREE.Mesh(g, fernMat(team, burn)); m.castShadow = m.receiveShadow = true; m.layers.set(SCHATTEN); k.add(m); fern.push(m); }
   return { nah, fern, weit: false };
 }
-export function stufeFahrzeug(F, d) { const w = d > WEIT + (F.weit ? -4 : 4); if (w === F.weit) return; F.weit = w; for (const x of F.nah) x.visible = !w; for (const m of F.fern) m.layers.set(w ? 0 : SCHATTEN); }
+export function stufeFahrzeug(F, d) { if (IMMER) d += WEIT + 5; const w = d > WEIT + (F.weit ? -4 : 4); if (w === F.weit) return; F.weit = w; for (const x of F.nah) x.visible = !w; for (const m of F.fern) m.layers.set(w ? 0 : SCHATTEN); }
 
 // ---------- Waffen in der Hand ----------
 export function fernWaffe(scene, id, st) { return merk('waffe' + id + st, () => { const L = []; scene.updateMatrixWorld(true); scene.traverse(o => { if (o.isMesh && !/glass|lens/.test(roh(o))) L.push({ geo: o.geometry, mat: roh(o), m: o.matrixWorld.clone() }); }); return vereinen(L, 'kestrel', st ? .05 : .25, { fehler: st ? .05 : .015 }); }); }

@@ -15,7 +15,7 @@ export function hausMat(t, q = {}) {
     c = mix(c.mul(rand.mul(.22).add(1)), D(ub, B).mul(ZIEGEL).mul(gross.mul(.4).add(.8)), weg).mul(kante.mul(-.5).add(1)); nm = mix(nm, texture(t.N, ub).depth(B).xyz, weg); a = mix(a, texture(t.M, ub).depth(B).xyz, weg);
   }
   const staub = saturate(smoothstep(.6, .98, up).mul(gross.mul(.7).add(.2)).add(smoothstep(.5, 1.05, alter.add(gross.sub(.5).mul(.5))).mul(steil).mul(.75))).toVar(); c = mix(c, STAUB, staub.mul(.72));
-  m.colorNode = c.mul(ao.mul(.35).add(.65)); m.roughnessNode = aus('rauheit') ? float(.6) : mix(a.y.mul(.6).add(.36), float(.96), staub); m.metalnessNode = a.z.mul(staub.oneMinus()).mul(.9); if (!aus('ao')) m.aoNode = ao.mul(a.x);
+  m.colorNode = c.mul(ao.mul(.25).add(.75)); m.roughnessNode = aus('rauheit') ? float(.6) : mix(a.y.mul(.6).add(.36), float(.96), staub); m.metalnessNode = a.z.mul(staub.oneMinus()).mul(.9); if (!aus('ao')) m.aoNode = ao.mul(.65).add(.35).mul(a.x);
   if (!aus('normal')) m.normalNode = normalMap(nm, vec2(mix(lay.equal(L.stucco).select(float(.8), float(1.3)), float(.45), staub))); return m;
 }
 // Netze je Zelle: Grobes in 64-m-Zellen immer, Kleinteile (B.fein, B.nah) in 32- und 16-m-Zellen nur bis zur jeweiligen Sichtweite

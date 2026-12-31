@@ -36,12 +36,6 @@ export function modelMat(name, team = 'kestrel', o = {}) {
   cache.set(key, m); return m;
 }
 export function applyMats(root, team, o = {}) { root.traverse(x => { if (x.isMesh) { x.userData.roh = x.material.name || ''; x.material = Array.isArray(x.material) ? x.material.map(m => modelMat(m.name, team, o)) : modelMat(x.material.name, team, o); x.castShadow = o.shadow ?? true; x.receiveShadow = true; if (x.material.transparent) x.castShadow = false; } }); return root; }
-// Bauwerke: ein Material, Ebene je Vertex, gebackene Verdeckung
-export function structMat(t) {
-  const m = new THREE.MeshStandardNodeMaterial(), lay = vertexStage(attribute('aLayer', 'float')).add(.5).toInt(), tint = attribute('aTint', 'vec3'), ao = attribute('aAO', 'float'), u = uv(), p = positionWorld;
-  const d0 = texture(t.D, u).depth(lay).rgb, d = mix(d0, texture(t.D, u).depth(lay).level(9).rgb, lay.equal(8).select(float(.62), float(.08))), nm = texture(t.N, u).depth(lay), a = texture(t.M, u).depth(lay), n = aus('rauschen') ? float(.5) : mx_noise_float(p.mul(.45)).mul(.5).add(.5), up = normalWorld.y, dust = saturate(smoothstep(.6, .98, up).mul(n.mul(.7).add(.25)).add(smoothstep(.0, .5, n.sub(.35)).mul(up.abs().oneMinus()).mul(.12)));
-  const stain = smoothstep(.5, .85, mx_noise_float(vec3(p.x.mul(1.6), p.y.mul(.22), p.z.mul(1.6))).mul(.5).add(.5)).mul(up.abs().oneMinus()); let c = d.mul(tint).mul(n.mul(.35).add(.83)).mul(stain.mul(-.28).add(1)); c = mix(c, vec3(.52, .385, .245), dust.mul(.75)); m.colorNode = c.mul(ao.mul(.25).add(.75)); m.roughnessNode = aus('rauheit') ? float(.6) : mix(a.g.mul(.6).add(.36), float(.96), dust); m.metalnessNode = a.b.mul(dust.oneMinus()).mul(.9); if (!aus('ao')) m.aoNode = ao.mul(.6).add(.4).mul(a.r); if (!aus('normal')) m.normalNode = normalMap(nm, vec2(1)); return m;
-}
 // Pflanzen: Wind und durchscheinendes Licht (Subsurface)
 // Durchsichtige Effekte lassen Bewegungs- und Normalenpuffer des Hintergrunds stehen; sonst verschmieren Glättung und Unschärfe alles dahinter
 export const effekt = m => { m.mrtNode = mrt({ velocity: vec4(0), normal: vec4(0) }); return m; };
