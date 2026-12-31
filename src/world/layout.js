@@ -2,7 +2,7 @@
 export const SIZE = 1024, HALF = 512, N = 1025, FLOOR = 14, WATER_Y = 8.1;
 export const HMIN = -20, HMAX = 180; // Wertebereich der 16-Bit-Hoehenkarte
 
-const cr = (p, s) => { // Catmull-Rom, gleichmaessig abgetastet
+export const cr = (p, s) => { // Catmull-Rom, gleichmaessig abgetastet
   const o = [];
   for (let i = 0; i < p.length - 1; i++) {
     const a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], d = p[Math.min(p.length - 1, i + 2)];

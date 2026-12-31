@@ -182,6 +182,33 @@ def ambience():
     export('water_loop', y, vol=0.4, loop=True, ref=6, max=120, prio=2)
 
 
+def jets():
+    """Kampfjet: Turbine mit Rauschstrahl, Nachbrennerknattern, Pfeifen der Bombe. Doppler macht die Engine."""
+    r = rng('jet')
+    L = 4.0
+    y = cnoise(r, L, 55, 520) * 0.5 * wobble(r, L, (0.75, 2.5, 5.25), 0.25) + cnoise(r, L, 500, 2600) * 0.24 * wobble(r, L, (1.5, 3.75), 0.3)
+    y += cnoise(r, L, 2600, 7500) * 0.06
+    y += sum(tone(L, f) * a for f, a in ((1870, .055), (2805, .035), (3740, .02), (624, .05))) * wobble(r, L, (0.5, 2.0), 0.15)
+    export('jet_loop', audible(np.tanh(y * 1.2), 45, 1.4), vol=0.85, loop=True, kbps=96, ref=55, max=2200, prio=8)
+
+    r = rng('burner')
+    y = cnoise(r, L, 28, 190) * 0.6 * wobble(r, L, (6, 11, 17), 0.35) + cnoise(r, L, 190, 1100) * 0.28 * wobble(r, L, (9, 23), 0.45)
+    for _ in range(int(L * 75)):  # zerrissene Druckstoesse
+        m = n_of(r.uniform(0.004, 0.02))
+        c = fft_shape(noise(m, r), band_resp(160, 2400)) * expdec(m, m / SR * 0.6)
+        add_wrap(y, c, r.uniform(0, L), min(2.2, r.pareto(2.0) * 0.5))
+    export('jet_burner_loop', audible(np.tanh(y * 2.0), 40, 1.8), vol=0.9, loop=True, kbps=96, ref=50, max=2000, prio=8)
+
+    r = rng('bomb')
+    n = n_of(2.0)
+    t = np.arange(n) / SR
+    f = 1900 * np.exp(-t * 0.55)
+    env = np.minimum(1, t / 0.5) * (0.3 + 0.7 * t / 2.0) * np.clip((2.0 - t) / 0.08, 0, 1)
+    y = (np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.25 * np.sin(2 * np.pi * np.cumsum(f * 2.02) / SR)) * env
+    y += fft_shape(noise(n, r), band_resp(500, 3000)) * env * 0.5
+    export('bomb_fall', y, vol=0.6, loop=False, ref=40, max=600, prio=8)
+
+
 def alerts():
     L = 0.5
     t = t_loop(L)
@@ -212,3 +239,4 @@ if __name__ == '__main__':
     tracks()
     ambience()
     alerts()
+    jets()

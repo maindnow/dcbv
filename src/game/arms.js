@@ -38,7 +38,7 @@ export class Arms {
       const dmg = p.w.damage * falloff(p.w, p.dist);
       if (unit) { g.fx?.impact({ x, y, z, nx: -dx, ny: -dy, nz: -dz, mat: 'flesh' }); g.sfx(head ? 'headshot' : 'impact_flesh', { x, y, z }, .7); g.hurt(unit, dmg * (head ? p.w.head || 2 : 1), p.by, p.name, { x: -dx, y: 0, z: -dz }, head); }
       else if (veh) { this.hitVehicle(veh, p, dmg, x, y, z); g.fx?.impact({ x, y, z, nx: -dx, ny: -dy, nz: -dz, mat: 'metal' }); g.sfx('impact_metal', { x, y, z }, .8); }
-      else { g.fx?.impact(H, p.w.vsArmor ? 1.7 : 1); const m = H.mat === 'metal' ? 'metal' : H.mat === 'sand' ? 'sand' : 'stone'; g.sfx('impact_' + m, H, .7); if (m !== 'sand' && Math.random() < .25) g.sfx('ricochet', H, .5); } return true;
+      else { g.fx?.impact(H, p.w.vsArmor ? 1.7 : 1); if (H.box?.dyn) ph.anstoss?.(H.box, dx, dy, dz, x, y, z, p.w); else if (p.w.vsArmor >= .3) g.spreng(x, y, z, .19, 'kugel'); const m = H.mat === 'metal' ? 'metal' : H.mat === 'sand' ? 'sand' : 'stone'; g.sfx('impact_' + m, H, .7); if (m !== 'sand' && Math.random() < .25) g.sfx('ricochet', H, .5); } return true;
     }
     p.x += sx; p.y += sy; p.z += sz; p.dist += len; return Math.abs(p.x) > 1400 || Math.abs(p.z) > 1400 || p.y < -30;
   }
@@ -50,6 +50,6 @@ export class Arms {
     const A = v.def.armor ?? 1; let k = p.w.splash > 2 ? 1 : v.kind === 'tank' ? (p.w.vsArmor || .02) * .35 : Math.max(A, p.w.vsArmor || 0); if (v.kind === 'tank' && p.w.splash > 2) { const l = v.body.inv(p.vx, p.vy, p.vz, {}), s = Math.hypot(p.vx, p.vy, p.vz); if (l.z / s < -.6) k = 1.45; else if (l.y / s < -.6) k = 1.3; } // Heck und Dach
     if (p.by && p.by.team === v.team && v.alive) k = 0; if (k) v.lastW = p.name; v.damage(dmg * k, p.by); void x; void y; void z;
   }
-  boom(p, x, y, z, water, direct) { const g = this.g, k = p.w.splash / 6; if (g.netz?.knall(p, x, y, z, water) === false) return; g.fx?.explosion(x, y, z, clamp(k, .3, 1.5), water); g.sfx(k > .8 ? 'explosion_big' : 'explosion_small', { x, y, z }, clamp(k, .5, 1.1), 12); g.shakeAt({ x, y, z }, k * .8); g.blast(x, y, z, p.w.splash, p.w.type === 'grenade' ? p.w.damage : Math.min(150, p.w.damage * .6), p.by, p.name, null, direct); }
+  boom(p, x, y, z, water, direct) { const g = this.g, k = p.w.splash / 6; if (g.netz?.knall(p, x, y, z, water) === false) return; g.fx?.explosion(x, y, z, clamp(k, .3, 1.5), water); g.sfx(k > .8 ? 'explosion_big' : 'explosion_small', { x, y, z }, clamp(k, .5, 1.1), 12); g.shakeAt({ x, y, z }, k * .8); g.blast(x, y, z, p.w.splash, p.w.type === 'grenade' ? p.w.damage : Math.min(150, p.w.damage * .6), p.by, p.name, null, direct); if (!water && !direct) g.spreng(x, y, z, p.w.splash > 3 ? p.kind === 'shell' ? 1.25 : p.kind === 'grenade' ? .7 : 1.05 : .24, p.w.splash > 3 ? p.kind === 'shell' ? 'panzer' : p.kind === 'grenade' ? 'granate' : 'rakete' : 'kugel'); }
 }
 const _f = {}, _q = {}; void WATER_Y;
