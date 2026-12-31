@@ -1,21 +1,23 @@
 // Laden, Hauptmenü, Einstellungen/Steuerung, Pause, Ende.
 import { h, button, setText, setCls, setScaleX, store } from './dom.js';
+import { createFreunde } from './freunde.js';
 import { arrowIcon, closeIcon, flagIcon } from './icons.js';
 import { CONTROLS, TIPS } from './texts.js';
 import { drawFieldMap } from './map.js';
 
 const SET_KEY = 'dcbv.settings', OPT_KEY = 'dcbv.options';
 export const DEFAULT_SETTINGS = {
-  quality: 'high', resolutionScale: 1, fov: 75, sensitivity: 1, invertY: false, motionBlur: true,
+  quality: 'auto', ruhig: true, resolutionScale: 1, fov: 75, sensitivity: 1, invertY: false, motionBlur: true,
   volumeMaster: .8, volumeSfx: 1, volumeMusic: .6, volumeUi: .7, volumeVoice: 1,
 };
 const pct = (v) => `${Math.round(v * 100)} %`;
 const SETTINGS = [
   ['Grafik', [
-    { key: 'quality', label: 'Grafikstufe', options: [['low', 'Niedrig'], ['medium', 'Mittel'], ['high', 'Hoch'], ['ultra', 'Ultra']] },
+    { key: 'quality', label: 'Grafikstufe', options: [['auto', 'Automatisch'], ['low', 'Niedrig'], ['medium', 'Mittel'], ['high', 'Hoch'], ['ultra', 'Ultra']] },
     { key: 'resolutionScale', label: 'Auflösungsskala', range: [.5, 1, .05], fmt: pct },
     { key: 'fov', label: 'Sichtfeld', range: [60, 100, 1], fmt: (v) => `${v}°` },
     { key: 'motionBlur', label: 'Bewegungsunschärfe', toggle: true },
+    { key: 'ruhig', label: 'Ruhige Anzeige', toggle: true },
   ]],
   ['Maus und Umsehen', [
     { key: 'sensitivity', label: 'Empfindlichkeit', range: [.2, 3, .05], fmt: (v) => v.toFixed(2) },
@@ -61,8 +63,9 @@ export function createLoading(ui) {
   art.getContext('2d').drawImage(map, 0, 0);
   const bar = h('div', { class: 'ruler-fill' }), pct_ = h('span', { class: 'load-pct' }, '0 %'), text = h('span', { class: 'load-text' }, 'Karte wird geladen');
   const tip = h('p', { class: 'load-tip' });
+  let hilfe, uhr = 0;
   const el = h('section', { class: 'screen s-loading', 'aria-label': 'Laden' },
-    art, h('div', { class: 'load-shade' }),
+    art, h('div', { class: 'load-shade' }), hilfe = h('p', { class: 'load-hilfe', hidden: true }, h('span', null, 'Der Start dauert ungewöhnlich lange. Beim ersten Mal rechnet der Browser die Grafik vor.'), button('btn btn-line', { onclick: () => ui.hooks.onEinfach?.() }, 'Mit einfacher Grafik starten')),
     h('div', { class: 'load-box' },
       title(),
       tip,
@@ -70,7 +73,8 @@ export function createLoading(ui) {
       h('div', { class: 'ruler', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100' }, bar)));
   return {
     el,
-    show() { tip.textContent = TIPS[Math.floor(Math.random() * TIPS.length)]; },
+    show() { tip.textContent = TIPS[Math.floor(Math.random() * TIPS.length)]; hilfe.hidden = true; clearTimeout(uhr); uhr = setTimeout(() => { hilfe.hidden = false; }, 40000); },
+    fehler(t) { clearTimeout(uhr); setText(text, t); hilfe.firstChild.textContent = 'Der Start ist gescheitert.'; hilfe.hidden = false; },
     set(v, label) {
       setScaleX(bar, v); setText(pct_, `${Math.round(v * 100)} %`);
       if (label) setText(text, label);
@@ -91,7 +95,7 @@ const LOOK_SKY = {
 export function createMenu(ui) {
   const { map, music } = ui.data;
   const looks = Object.entries(map.looks);
-  const opts = { look: looks[0][0], bots: map.bots, difficulty: 'normal', ...store.get(OPT_KEY, {}) };
+  const opts = { look: map.look || looks[0][0], bots: map.bots, difficulty: 'normal', ...store.get(OPT_KEY, {}) };
   if (!map.looks[opts.look]) opts.look = looks[0][0];
   const save = (k, v) => { opts[k] = v; store.set(OPT_KEY, opts); ui.sound('select'); ui.hooks.onSetting?.(k, v); };
 
@@ -103,27 +107,36 @@ export function createMenu(ui) {
 
   const diff = choice('difficulty', 'Schwierigkeit der Bots', [['easy', 'Leicht'], ['normal', 'Normal'], ['hard', 'Schwer']], opts.difficulty, (v) => save('difficulty', v));
 
-  const startBtn = button('btn btn-go', { onclick: () => { ui.sound('deploy'); ui.hooks.onStart?.(ui.startOptions()); } }, h('span', null, 'Einsatz starten'), h('span', { html: arrowIcon() }));
+  // Einladung aus einem geteilten Link: ?duell=Punkte&von=Name
+  const Q = new URLSearchParams(location.search), duell = Math.max(0, Math.min(999999, +Q.get('duell') || 0));
+  if (duell) { const L = Q.get('look'), b = +Q.get('bots'), d = Q.get('stufe'); if (map.looks[L]) opts.look = L; if (Q.has('bots') && b >= 0 && b <= 32) opts.bots = b; if (['easy', 'normal', 'hard'].includes(d)) opts.difficulty = d; lookGroup.set(opts.look); diff.set(opts.difficulty); }
+  const startBtn = button('btn btn-go', { onclick: () => { ui.sound('deploy'); ui.hooks.onStart?.({ ...ui.startOptions(), sofort: true }); } }, h('span', null, 'Sofort spielen'), h('span', { html: arrowIcon() }));
+  const wahl = button('btn btn-line', { class: 'btn btn-line', 'aria-expanded': 'false', onclick: () => { const auf = wahlBox.hidden; wahlBox.hidden = !auf; wahl.setAttribute('aria-expanded', `${auf}`); ui.sound('click'); if (auf) wahlBox.scrollIntoView({ block: 'nearest' }); } }, 'Klasse, Licht und Bots wählen');
+  const wahlBox = h('div', { class: 'menu-opts', hidden: true },
+    lookGroup.el,
+    h('div', { class: 'bots' }, slider('Bots im Einsatz', [0, 32, 2], opts.bots, (v) => `${v}`, (v) => { opts.bots = v; store.set(OPT_KEY, opts); ui.hooks.onSetting?.('bots', v); })),
+    diff.el,
+    button('btn btn-line btn-einsatz', { onclick: () => { ui.sound('deploy'); ui.hooks.onStart?.(ui.startOptions()); } }, h('span', null, 'Klasse und Ort wählen'), h('span', { html: arrowIcon() })));
+  const freunde = createFreunde(ui), A = ui.data.absender;
 
   const el = h('section', { class: 'screen s-menu', 'aria-label': 'Hauptmenü' },
     h('div', { class: 'menu-col' },
       h('header', { class: 'menu-head' }, title(), h('p', { class: 'menu-sub' }, `${map.flags.length} Flaggen, ${map.tickets} Tickets je Team, ${map.size} × ${map.size} m`), h('div', { class: 'ruler', 'aria-hidden': 'true' })),
       h('div', { class: 'menu-main' },
-        startBtn,
+        startBtn, h('p', { class: 'menu-hin' }, duell ? `${(Q.get('von') || 'Jemand').slice(0, 20)} hat ${duell} Punkte geholt. Schlägst du das?` : 'Du startest als Schütze im Kampfheli. Ein Kamerad fliegt.'),
+        wahl, button('btn btn-line', { onclick: () => ui.openSheet('freunde') }, 'Mit Freunden im selben Netz'),
         h('div', { class: 'menu-foot' },
           button('btn btn-line', { onclick: () => ui.openSheet('settings') }, 'Einstellungen'),
           button('btn btn-line', { onclick: () => ui.openSheet('controls') }, 'Steuerung'))),
-      h('div', { class: 'menu-opts' },
-        lookGroup.el,
-        h('div', { class: 'bots' }, slider('Bots im Einsatz', [0, 32, 2], opts.bots, (v) => `${v}`, (v) => { opts.bots = v; store.set(OPT_KEY, opts); ui.hooks.onSetting?.('bots', v); })),
-        diff.el)),
+      wahlBox),
+    A?.name ? h('p', { class: 'menu-absender' }, h('b', null, `Ein Spiel von ${A.name}`), h('a', { href: A.url, target: '_blank', rel: 'noopener' }, A.text)) : null,
     music?.menu ? h('p', { class: 'menu-track' }, h('span', { class: 'eq', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i')), h('span', null, h('b', null, music.menu.title), h('small', null, music.menu.artist))) : null);
 
-  return { el, opts, focus: () => startBtn.focus({ preventScroll: true }) };
+  return { el, opts, duell, freunde, focus: () => startBtn.focus({ preventScroll: true }) };
 }
 
 export function createSheet(ui) {
-  const settings = { ...DEFAULT_SETTINGS, ...(matchMedia('(pointer: coarse)').matches ? { quality: 'medium' } : {}), ...store.get(SET_KEY, {}) };
+  const settings = { ...DEFAULT_SETTINGS, ...store.get(SET_KEY, {}) };
   const set = (key, v) => { settings[key] = v; store.set(SET_KEY, settings); ui.hooks.onSetting?.(key, v); };
 
   const settingsBody = h('div', { class: 'sheet-body' }, SETTINGS.map(([group, rows]) => h('section', null, h('h3', null, group), rows.map((r) => {
@@ -139,9 +152,9 @@ export function createSheet(ui) {
     CONTROLS.map(([group, rows]) => h('section', null, h('h3', null, group), h('dl', { class: 'keys' }, rows.map(([k, v]) => h('div', null, h('dt', null, h('kbd', null, k)), h('dd', null, v)))))),
     h('section', null, h('h3', null, 'Handy'), h('p', { class: 'sheet-note' }, 'Linker Daumen bewegt, rechte Bildhälfte sieht um. Feuern, Zielen und alles Weitere liegen als Knöpfe rechts. Spiel im Querformat.')));
 
-  const heading = h('h2', { id: 'sheet-title' });
+  const freundeBody = ui.freundeBody = h('div', { class: 'sheet-body' }), heading = h('h2', { id: 'sheet-title' });
   const close = button('btn-icon', { 'aria-label': 'Schliessen', onclick: () => api.close(), html: closeIcon() });
-  const panel = h('div', { class: 'sheet-panel', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sheet-title' }, h('header', null, heading, close), settingsBody, controlsBody);
+  const panel = h('div', { class: 'sheet-panel', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sheet-title' }, h('header', null, heading, close), settingsBody, controlsBody, freundeBody);
   const el = h('div', { class: 'sheet', hidden: true }, h('div', { class: 'sheet-shade', onclick: () => api.close() }), panel);
   let opener = null;
 
@@ -158,7 +171,7 @@ export function createSheet(ui) {
     el, settings,
     open(which) {
       opener = document.activeElement;
-      heading.textContent = which === 'controls' ? 'Steuerung' : 'Einstellungen';
+      heading.textContent = { controls: 'Steuerung', freunde: 'Mit Freunden spielen' }[which] || 'Einstellungen'; freundeBody.hidden = which !== 'freunde'; if (which === 'freunde') ui.screens.menu.freunde.zeigen();
       settingsBody.hidden = which !== 'settings';
       controlsBody.hidden = which !== 'controls';
       el.hidden = false;
@@ -197,13 +210,16 @@ export function createEnd(ui) {
   const stats = h('dl', { class: 'end-stats' }, [['score', 'Punkte'], ['k', 'Abschüsse'], ['d', 'Tode'], ['head', 'Kopftreffer'], ['vehicles', 'Fahrzeugtreffer'], ['rank', 'Rang']].map(([k, label]) =>
     h('div', { class: `stat-${k}` }, h('dt', null, label), stat[k] = h('dd', null, '0'))));
   const again = button('btn btn-go', { onclick: () => { ui.sound('deploy'); ui.hooks.onStart?.(ui.startOptions()); } }, h('span', null, 'Nochmals spielen'), h('span', { html: arrowIcon() }));
+  const wette = h('b'), gut = h('span'), kopie = button('btn btn-line', { onclick: async () => { ui.sound('click'); const ok = await ui.teilen(last.stats.score, last.outcome); setText(kopie, ok ? 'Kopiert' : 'Kopieren gesperrt, Text unten markieren'); feld.hidden = ok; if (!ok) { feld.value = ui.teilText(last.stats.score); feld.select(); } setTimeout(() => setText(kopie, 'Herausforderung kopieren'), 4000); } }, 'Herausforderung kopieren'), feld = h('textarea', { class: 'end-feld', readonly: true, hidden: true, rows: 3, 'aria-label': 'Text zum Kopieren' });
+  const teil = h('div', { class: 'end-teilen' }, wette, gut, kopie, feld); let last = { stats: {} };
   const el = h('section', { class: 'screen s-end', 'aria-label': 'Ergebnis' },
-    h('div', { class: 'end-col' }, head, sub, teams, h('h3', null, 'Dein Einsatz'), stats,
+    h('div', { class: 'end-col' }, head, sub, teams, h('h3', null, 'Dein Einsatz'), stats, teil,
       h('div', { class: 'end-actions' }, again, button('btn btn-line', { onclick: () => { ui.sound('back'); ui.hooks.onQuit?.(); } }, 'Zum Menü'))));
   return {
     el,
     focus: () => again.focus({ preventScroll: true }),
     render(r) {
+      last = r; const D = ui.screens.menu.duell, p = +r.stats.score || 0; wette.textContent = D ? (p > D ? `Geschlagen: ${p} gegen ${D} Punkte` : `${p} von ${D} Punkten. Noch ein Versuch?`) : `${p} Punkte. Wer schlägt das?`; gut.textContent = ui.teilLink(p) ? 'Dein Link startet dieselbe Karte mit denselben Einstellungen.' : 'Kopiere den Text und schick ihn deinen Leuten.';
       setCls(el, 'lost', r.outcome === 'lost');
       head.textContent = r.outcome === 'won' ? 'Sieg' : r.outcome === 'lost' ? 'Niederlage' : 'Unentschieden';
       const name = map.teams[r.winner]?.name;

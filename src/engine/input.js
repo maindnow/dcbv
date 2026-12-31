@@ -1,17 +1,21 @@
 // Tastatur, Maus (Pointer Lock) und Touch zu einem Befehlssatz zusammengefasst.
 export class Input {
   constructor(canvas, touch) {
-    this.cv = canvas; this.touch = touch; this.down = new Set(); this.hit = new Set(); this.dx = this.dy = 0; this.b = [false, false, false]; this.wheel = 0; this.locked = false; this.on = false; this.tp = {}; this.tl = {};
+    this.cv = canvas; this.touch = touch; this.down = new Set(); this.hit = new Set(); this.dx = this.dy = 0; this.b = [false, false, false]; this.wheel = 0; this.locked = this.ever = this.frei = false; this.mx = this.my = null; this.on = false; this.tp = {}; this.tl = {};
     const game = e => this.on && !(e.target instanceof HTMLInputElement);
     addEventListener('keydown', e => { if (!game(e)) return; if (e.code !== 'Escape' && !e.metaKey) e.preventDefault(); if (!e.repeat) { this.down.add(e.code); this.hit.add(e.code); } });
     addEventListener('keyup', e => this.down.delete(e.code)); addEventListener('blur', () => this.clear());
-    addEventListener('mousemove', e => { if (!this.on || !this.locked) return; this.dx += Math.max(-250, Math.min(250, e.movementX)); this.dy += Math.max(-250, Math.min(250, e.movementY)); });
-    addEventListener('mousedown', e => { if (!this.on || this.touch?.enabled) return; if (!this.locked) { this.lock(); return; } this.b[e.button] = true; this.hit.add('Mouse' + e.button); });
+    addEventListener('mousemove', e => { if (!this.on) return; if (!this.locked) { this.mx = e.clientX / innerWidth * 2 - 1; this.my = e.clientY / innerHeight * 2 - 1; if (!this.frei) return; } this.dx += Math.max(-250, Math.min(250, e.movementX)); this.dy += Math.max(-250, Math.min(250, e.movementY)); });
+    addEventListener('mousedown', e => { if (!this.on || this.touch?.enabled) return; if (!this.locked) { this.lock(); if (!this.frei) return; } this.b[e.button] = true; this.hit.add('Mouse' + e.button); });
     addEventListener('mouseup', e => { this.b[e.button] = false; }); addEventListener('contextmenu', e => { if (this.on) e.preventDefault(); });
     addEventListener('wheel', e => { if (this.on) this.wheel += Math.sign(e.deltaY); }, { passive: true });
-    document.addEventListener('pointerlockchange', () => { const l = document.pointerLockElement === canvas; if (this.locked && !l) { this.clear(); if (this.on) this.onUnlock?.(); } this.locked = l; });
+    document.addEventListener('pointerlockchange', () => { const l = document.pointerLockElement === canvas; if (this.locked && !l) { this.clear(); if (this.on) this.onUnlock?.(); } this.locked = l; if (l) { this.ever = true; this.frei = false; } });
+    document.addEventListener('mouseleave', () => { this.mx = this.my = null; });
   }
-  async lock() { if (this.touch?.enabled || !this.cv.requestPointerLock) return; try { await this.cv.requestPointerLock({ unadjustedMovement: true }); } catch { try { await this.cv.requestPointerLock(); } catch { /* Browser verweigert: Spieler klickt nochmals */ } } }
+  async lock() { if (this.touch?.enabled || !this.cv.requestPointerLock) return; try { await this.cv.requestPointerLock({ unadjustedMovement: true }); } catch { try { await this.cv.requestPointerLock(); } catch { this.ohneFang(); } } if (!this.locked) setTimeout(() => { if (this.on && !this.locked) this.ohneFang(); }, 600); }
+  // Eingebettete Seiten sperren den Mausfang manchmal ganz: dann zielt der Zeiger direkt, am Bildrand dreht die Sicht weiter
+  ohneFang() { if (this.ever || this.frei || !this.on || this.touch?.enabled) return; this.frei = true; this.onFrei?.(); }
+  rand(dt) { if (!this.frei || this.locked || this.mx === null) return; const f = v => { const a = Math.abs(v); return a < .62 ? 0 : Math.sign(v) * ((a - .62) / .38) ** 1.5; }; this.dx += f(this.mx) * 1150 * dt; this.dy += f(this.my) * 620 * dt; }
   release() { this.on = false; this.clear(); if (document.pointerLockElement) document.exitPointerLock(); }
   clear() { this.down.clear(); this.hit.clear(); this.b.fill(false); this.dx = this.dy = 0; }
   is(...c) { return c.some(k => this.down.has(k)); }

@@ -43,7 +43,7 @@ export class UI {
       onRelease: (id) => { if (id === 'board') this.screens.game.board(false); },
     });
     this.touch = this.touchControls.state;
-    setCls(this.el, 'is-touch', this.touch.enabled);
+    setCls(this.el, 'is-touch', this.touch.enabled); setCls(this.el, 'ruhig', this.settings.ruhig);
 
     this.#keys();
     this.el.addEventListener('pointerover', (e) => {
@@ -93,7 +93,7 @@ export class UI {
   update(state) {
     const prev = this.state;
     if (prev && this.screen === 'game' && state.hp <= 0 && this._hp > 0) this.tally.d++;
-    this._hp = state.hp;
+    this._hp = state.hp; setCls(this.el, 'heil', state.hp >= 100);
     this.state = state;
     if (this.screen === 'game' || this.screen === 'pause') this.screens.game.update(state, performance.now());
     else if (this.screen === 'deploy') this.screens.deploy.update(state);
@@ -128,6 +128,10 @@ export class UI {
     return { winner, outcome: !winner ? 'draw' : winner === team ? 'won' : 'lost', tickets: t, stats };
   }
 
+  // Herausforderung: Link nur dort, wo andere die Adresse auch öffnen können
+  teilLink(p) { const a = this.data.absender?.adresse, o = this.net?.lage?.().adressen?.[0], eigen = window.top === window && /^https?:$/.test(location.protocol) && !/^(localhost|127\.)/.test(location.hostname) ? location.origin + location.pathname : null, b = a || eigen || o; if (!b) return ''; const m = this.screens.menu.opts; return `${b}?${new URLSearchParams({ duell: p, look: m.look, bots: m.bots, stufe: m.difficulty })}`; }
+  teilText(p) { const l = this.teilLink(p); return `Ich habe in Desert Convoy ${p} Punkte geholt. Schlägst du das?${l ? ' ' + l : ''}`; }
+  async teilen(p) { const t = this.teilText(p); try { if (this.touch.enabled && navigator.share) { await navigator.share({ text: t }); return true; } await navigator.clipboard.writeText(t); return true; } catch { return false; } }
   sound(name) { this.hooks.onUiSound?.(name); }
   openSheet(which) { this.sheet.open(which); }
 

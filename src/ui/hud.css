@@ -767,3 +767,33 @@
 .dcbv-ui .locked { opacity: .45; pointer-events: none; }
 .dcbv-ui .dp-quit { align-self: flex-start; }
 .dcbv-ui .mod-info { position: absolute; left: 48px; bottom: 16px; margin: 0; font-size: 13px; color: var(--sand, #cdb892); }
+
+/* Einstieg, Absender, Freunde, Herausforderung */
+.menu-hin { font-size: 16px; color: var(--sand-2); margin: 2px 0 10px; }
+.menu-main > .btn-line { min-height: 46px; font-size: 19px; }
+.menu-opts[hidden], .load-hilfe[hidden], .end-feld[hidden] { display: none; }
+.btn-einsatz { justify-content: space-between; }
+.btn-einsatz svg { width: 26px; height: 26px; }
+.menu-absender { position: absolute; right: 28px; top: 24px; margin: 0; padding: 10px 16px 11px; background: var(--panel); display: grid; gap: 1px; pointer-events: auto; border-top: 2px solid var(--signal); }
+.menu-absender b { font-stretch: 68%; font-size: 18px; }
+.menu-absender a { color: var(--sand-2); font-size: 15px; text-underline-offset: 3px; }
+.menu-absender a:hover { color: var(--sand); }
+.load-hilfe { margin: 22px 0 0; display: grid; gap: 10px; justify-items: start; color: var(--sand-2); pointer-events: auto; }
+.end-teilen { margin: 18px 0 0; padding: 14px 16px 16px; background: var(--umber-3); display: grid; gap: 3px; color: var(--sand-2); font-size: 15px; }
+.end-teilen b { font-stretch: 68%; font-size: 24px; color: var(--signal); }
+.end-teilen .btn { margin-top: 8px; justify-self: start; min-height: 44px; font-size: 18px; }
+.end-feld { font: inherit; width: 100%; margin-top: 8px; padding: 8px; background: var(--umber); color: var(--sand); border: 1px solid var(--line); resize: none; user-select: text; -webkit-user-select: text; pointer-events: auto; }
+.feld { display: grid; gap: 5px; } .feld span { font-stretch: 68%; font-weight: 700; font-size: 17px; color: var(--sand-2); }
+.feld input { font: inherit; font-size: 19px; min-height: 46px; padding: 0 12px; background: var(--umber); color: var(--sand); border: 1px solid var(--sand-3); user-select: text; -webkit-user-select: text; }
+.feld input::placeholder { color: var(--sand-3); }
+.dcbv-ui .btn-klein { min-height: 54px; font-size: 24px; }
+.netz-adresse { font-stretch: 68%; font-weight: 800; font-size: 28px; color: var(--signal); margin: 0; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.netz-liste, .netz-schritte { margin: 0; padding: 0 0 0 20px; display: grid; gap: 6px; } .netz-liste { list-style: none; padding: 0; }
+.netz-liste li { display: flex; justify-content: space-between; padding: 8px 12px; background: var(--umber-3); } .netz-liste small { color: var(--sand-2); }
+.netz-meldung { min-height: 1.4em; margin: 0; color: var(--signal); }
+/* Ruhige Anzeige: mehr Landschaft; Lebensbalken nur bei Verletzung oder im Fahrzeug */
+.ruhig .mini { transform: scale(.66); transform-origin: top left; opacity: .92; }
+.ruhig .mini-net { display: none; }
+.ruhig .ammo { transform: scale(.76); transform-origin: bottom right; }
+.ruhig .cmp { opacity: .6; }
+.ruhig .vital { transition: opacity .5s; } .ruhig.heil .vital { opacity: 0; }
