@@ -2,16 +2,38 @@
 
 Browser-Shooter auf einer Wüstenkarte von 1 km²: zwei Teams, fünf Flaggen, Bots, Buggy, Panzer und zwei Helikopter. Eigenständiges Spiel mit eigenen Namen, Modellen, Tönen und eigener Musik.
 
-## Spielen ohne Installation
+## Spielen
 
-- **Eine Datei:** [`DesertConvoy.html`](https://github.com/maindnow/dcbv/blob/download/DesertConvoy.html) herunterladen (81 MB, Knopf «Download raw file») und mit Chrome öffnen. Das ganze Spiel steckt darin. Allein gegen Bots, ohne Internet.
-- **Ordner:** Repo herunterladen und `Start-Mac.command`, `Start-Windows.bat` oder `start-linux.sh` doppelt anklicken. Der Starter öffnet das Spiel im Browser. Fehlt Node.js, lädt er es einmal von nodejs.org in den Spielordner.
+<!-- anleitung -->
+**[DesertConvoy.zip herunterladen](https://github.com/maindnow/dcbv/raw/download/DesertConvoy.zip)**
 
-Beim Start misst das Spiel deinen Computer und wählt die Grafikstufe. In den Einstellungen lässt sie sich ändern. Chrome nutzt WebGPU. Bietet der Browser das nicht an, wechselt das Spiel auf WebGL2.
+### Allein spielen
 
-## Mit Freunden spielen
+1. DesertConvoy.zip herunterladen und entpacken.
+2. «DesertConvoy.html» doppelklicken. Am besten läuft das Spiel in Chrome: Öffnet sich ein anderer Browser, klick mit rechts auf die Datei und wähl unter «Öffnen mit» Google Chrome.
+3. Kurz warten und «Sofort spielen» klicken. Beim ersten Start misst das Spiel deinen Computer und wählt die Grafikstufe.
 
-Alle sind im selben WLAN. Eine Person öffnet das Spiel über den Starter und eröffnet eine Runde. Die anderen öffnen die Adresse, die der Starter anzeigt, und treten bei. Fragt die Windows-Firewall nach, gib Node für private Netzwerke frei. Die Einzeldatei spielt nur allein gegen Bots.
+### Mit Freunden spielen
+
+1. Eine Person startet das Spiel für alle: Doppelklick auf «Start-Mac.command» oder «Start-Windows.bat», auf Linux «start-linux.sh». Fehlt Node.js auf dem Computer, lädt der Starter es einmal aus dem Internet (rund 50 MB).
+2. Im Spiel «Mit Freunden im selben Netz» wählen und die Runde eröffnen.
+3. Die angezeigte Adresse weitergeben. Die anderen sind im selben WLAN, öffnen sie im Browser und treten bei. Sie brauchen keinen Download. Bis zu 8 Leute spielen mit.
+
+### Wenn etwas klemmt
+
+- Mac sperrt den Starter: Systemeinstellungen öffnen, «Datenschutz & Sicherheit», ganz unten «Dennoch öffnen».
+- Windows warnt vor dem Starter: «Weitere Informationen» und «Trotzdem ausführen» klicken. Fragt die Firewall nach, private Netzwerke erlauben.
+- Das Spiel ruckelt: unter «Einstellungen» die Grafikstufe «Niedrig» wählen.
+
+### So gewinnst du
+
+- Nimm Flaggen ein: Bleib im Kreis stehen, bis sie deinem Team gehört. Zu mehreren geht es schneller.
+- Hält dein Team mehr Flaggen, verliert der Gegner laufend Tickets. Wer zuerst bei null ist, verliert.
+- Steig ein: Freie Fahrzeuge sind markiert. Geh hin und drück E. Oder wähl das Fahrzeug direkt vor dem Einsatz.
+- Nach einem Abschuss wählst du Klasse und Ort neu.
+<!-- /anleitung -->
+
+Die Anleitung steht auch im Spiel unter «Anleitung» und als `ANLEITUNG.txt` im ZIP. Chrome nutzt WebGPU. Bietet der Browser das nicht an, wechselt das Spiel auf WebGL2. Wer das ganze Repo lädt, startet mit denselben Startern aus dem Hauptordner.
 
 ## Entwickeln
 
@@ -23,7 +45,7 @@ npm install
 npm run dev
 ```
 
-Danach http://localhost:5173 öffnen. `npm run spiel` baut den Ordner `spiel/` für die Starter, `npm run datei` die Einzeldatei. Nach Änderungen an Karte oder Bauten zuerst `node tools/world/bake_ao.mjs`, dann `npm run nav`.
+Danach http://localhost:5173 öffnen. `npm run spiel` baut den Ordner `spiel/` für die Starter, `npm run datei` die Einzeldatei, `npm run zip` das ZIP zum Weitergeben. Die Anleitung für Spiel, README und ZIP steht in `src/ui/anleitung.js`. Nach Änderungen an Karte oder Bauten zuerst `node tools/world/bake_ao.mjs`, dann `npm run nav`.
 
 ## Steuerung am Computer
 

@@ -14,7 +14,8 @@
     "spiel": "vite build --outDir spiel --emptyOutDir",
     "server": "node server/server.mjs",
     "start": "node server/server.mjs",
-    "datei": "node tools/einzeldatei.mjs"
+    "datei": "node tools/einzeldatei.mjs",
+    "zip": "node tools/zip.mjs"
   },
   "dependencies": {
     "jolt-physics": "1.1.2",

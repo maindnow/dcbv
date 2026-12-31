@@ -1,6 +1,7 @@
 // Mit Freunden im selben Netz, nur über die Knöpfe im Menü: eröffnen, Adresse sehen, beitreten, verlassen. node tests/browser/netz-menue.cjs
+// ZIP=<entpackter Ordner DesertConvoy>: prüft das ZIP statt des Repos
 const { chromium } = require('playwright'); (async () => {
-  const { starte } = await import('../../server/server.mjs'), S = await starte({ port: 5516, melde() { } }), netz = S.adressen()[0] || `http://127.0.0.1:${S.port}`; for (const k of ['no_proxy', 'NO_PROXY']) process.env[k] = (process.env[k] ? process.env[k] + ',' : '') + new URL(netz).hostname;
+  const { starte } = await import(process.env.ZIP ? process.env.ZIP + '/server/server.mjs' : '../../server/server.mjs'), S = await starte({ port: 5516, melde() { } }), netz = S.adressen()[0] || `http://127.0.0.1:${S.port}`; for (const k of ['no_proxy', 'NO_PROXY']) process.env[k] = (process.env[k] ? process.env[k] + ',' : '') + new URL(netz).hostname;
   const b = await chromium.launch({ args: ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'] }), res = [], ok = (n, c, d = '') => { res.push(!!c); console.log(c ? 'OK    ' : 'FEHLER', n, d); };
   const seite = async u => { const p = await (await b.newContext({ viewport: { width: 640, height: 400 } })).newPage(); p.setDefaultTimeout(40000); p.on('pageerror', e => console.log('PAGE', e.stack.slice(0, 400))); await p.goto(u + '/?ohnebild&q=niedrig&px=.2&gl'); await p.getByRole('button', { name: 'Mit Freunden' }).click(); return p; };
   try { const [A, B] = await Promise.all([seite(`http://localhost:${S.port}`), seite(netz)]);

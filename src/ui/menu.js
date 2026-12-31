@@ -3,6 +3,7 @@ import { h, button, setText, setCls, setScaleX, store } from './dom.js';
 import { createFreunde } from './freunde.js';
 import { arrowIcon, closeIcon, flagIcon } from './icons.js';
 import { CONTROLS, TIPS } from './texts.js';
+import { START, HILFE, ZIEL } from './anleitung.js';
 import { drawFieldMap } from './map.js';
 
 const SET_KEY = 'dcbv.settings', OPT_KEY = 'dcbv.options';
@@ -127,7 +128,7 @@ export function createMenu(ui) {
         wahl, button('btn btn-line', { onclick: () => ui.openSheet('freunde') }, 'Mit Freunden im selben Netz'),
         h('div', { class: 'menu-foot' },
           button('btn btn-line', { onclick: () => ui.openSheet('settings') }, 'Einstellungen'),
-          button('btn btn-line', { onclick: () => ui.openSheet('controls') }, 'Steuerung'))),
+          button('btn btn-line', { onclick: () => ui.openSheet('anleitung') }, 'Anleitung'))),
       wahlBox),
     A?.name ? h('p', { class: 'menu-absender' }, h('b', null, `Ein Spiel von ${A.name}`), h('a', { href: A.url, target: '_blank', rel: 'noopener' }, A.text)) : null,
     music?.menu ? h('p', { class: 'menu-track' }, h('span', { class: 'eq', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i')), h('span', null, h('b', null, music.menu.title), h('small', null, music.menu.artist))) : null);
@@ -150,9 +151,11 @@ export function createSheet(ui) {
 
   const diag = h('textarea', { class: 'end-feld', readonly: true, rows: 9, hidden: true, 'aria-label': 'Diagnose' });
   settingsBody.append(h('section', null, h('h3', null, 'Hilfe bei Problemen'), h('p', { class: 'sheet-note' }, 'Läuft etwas nicht? Kopiere die Diagnose und schick sie mit. Sie enthält nur Angaben zu Browser und Grafikkarte.'), button('btn btn-line', { onclick: async () => { diag.value = ui.hooks.onDiagnose?.() || ''; diag.hidden = false; try { await navigator.clipboard.writeText(diag.value); } catch { diag.select(); } } }, 'Diagnose kopieren'), diag));
-  const controlsBody = h('div', { class: 'sheet-body' },
-    CONTROLS.map(([group, rows]) => h('section', null, h('h3', null, group), h('dl', { class: 'keys' }, rows.map(([k, v]) => h('div', null, h('dt', null, h('kbd', null, k)), h('dd', null, v)))))),
-    h('section', null, h('h3', null, 'Handy'), h('p', { class: 'sheet-note' }, 'Linker Daumen bewegt, rechte Bildhälfte sieht um. Feuern, Zielen und alles Weitere liegen als Knöpfe rechts. Spiel im Querformat.')));
+  const teil = (art, [t, L]) => h('section', { class: 'nur-anleitung' }, h('h3', null, t), h(art, { class: 'netz-schritte' }, L.map((x) => h('li', null, x))));
+  const controlsBody = h('div', { class: 'sheet-body' }, teil('ul', ZIEL),
+    CONTROLS.map(([group, rows]) => h('section', null, h('h3', null, group), h('dl', { class: 'tasten' }, rows.map(([k, v]) => h('div', null, h('dt', null, h('kbd', null, k)), h('dd', null, v)))))),
+    h('section', null, h('h3', null, 'Handy'), h('p', { class: 'sheet-note' }, 'Linker Daumen bewegt, rechte Bildhälfte sieht um. Feuern, Zielen und alles Weitere liegen als Knöpfe rechts. Spiel im Querformat.')),
+    START.map((s) => teil('ol', s)), teil('ul', HILFE));
 
   const freundeBody = ui.freundeBody = h('div', { class: 'sheet-body' }), heading = h('h2', { id: 'sheet-title' });
   const close = button('btn-icon', { 'aria-label': 'Schliessen', onclick: () => api.close(), html: closeIcon() });
@@ -173,11 +176,11 @@ export function createSheet(ui) {
     el, settings,
     open(which) {
       opener = document.activeElement;
-      heading.textContent = { controls: 'Steuerung', freunde: 'Mit Freunden spielen' }[which] || 'Einstellungen'; freundeBody.hidden = which !== 'freunde'; if (which === 'freunde') ui.screens.menu.freunde.zeigen();
+      heading.textContent = { controls: 'Steuerung', anleitung: 'Anleitung', freunde: 'Mit Freunden spielen' }[which] || 'Einstellungen'; freundeBody.hidden = which !== 'freunde'; if (which === 'freunde') ui.screens.menu.freunde.zeigen();
       settingsBody.hidden = which !== 'settings';
-      controlsBody.hidden = which !== 'controls';
+      controlsBody.hidden = which !== 'controls' && which !== 'anleitung'; for (const s of controlsBody.querySelectorAll('.nur-anleitung')) s.hidden = which !== 'anleitung';
       el.hidden = false;
-      (which === 'controls' ? controlsBody : settingsBody).scrollTop = 0;
+      (controlsBody.hidden ? settingsBody : controlsBody).scrollTop = 0;
       close.focus({ preventScroll: true });
       ui.sound('click');
     },
