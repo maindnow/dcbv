@@ -151,7 +151,7 @@ export async function buildTerrain(hs, tex, q, { ph, renderer } = {}) {
   const rinne = xz => { const w = texture(hs.weg, xz.add(HALF + .5).div(N)).level(0), d = abs(abs(w.x).sub(1.35)).sub(.76).abs(); return smoothstep(.26, .1, d).mul(w.w.mul(select(w.y.lessThan(110), float(1), float(0)))).mul(-.03).mul(smoothstep(30, 12, uCam.xz.sub(xz).length())); };
   if (aus('clipmap')) kacheln(g, H, material(false), q); else mesh(ringGeo(R), material(false, ringPos(R, HK, uCam, (q.detail ?? 0) >= 1 ? rinne : null)), true).name = 'clipmap';
   mesh(fernNetz(q), material(true, fernPos(aus('clipmap') ? [[4, 248]] : R, HK, aus('clipmap') ? uniform(new THREE.Vector3()) : uCam)), false).name = 'umland';
-  const U = g.userData; Object.assign(U, { uCam, tH, HK, karten: hs.karten, weg: hs.weg, hoeren: [] }); U.update = cam => { uCam.value.copy(cam.position); for (const o of g.children) if (o.isLOD) o.update(cam); };
+  const U = g.userData; Object.assign(U, { uCam, tH, HK, karten: hs.karten, weg: hs.weg, hoeren: [] }); U.update = cam => { U.cam = cam; uCam.value.copy(cam.position); for (const o of g.children) if (o.isLOD) o.update(cam); };
   U.krater = kraterBau(hs, tH, ph, renderer, U); U.heil = () => U.krater.heil(); return g;
 }
 // Krater: aendert die Spielhoehe H, die Hoehentextur und die Brandkarte im selben Ausschnitt. Rueckgabe: geaenderter Bereich {x0,z0,x1,z1} oder null
