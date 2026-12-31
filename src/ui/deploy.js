@@ -1,6 +1,6 @@
 // Einstieg: Team, Klasse, Waffen, Zubehör, Karte mit Einstiegspunkten.
 import { h, button, setText, setCls, setScaleX, setVar, store } from './dom.js';
-import { classIcon, weaponIcon, arrowIcon } from './icons.js';
+import { classIcon, weaponIcon, vehicleIcon, arrowIcon } from './icons.js';
 import { choice } from './menu.js';
 
 const KEY = 'dcbv.loadout';
@@ -162,11 +162,34 @@ export function createDeploy(ui) {
     },
   }, goLabel, h('span', { html: arrowIcon() }));
 
+  // Direkt im Fahrzeug starten: je Art und Sitz ein Knopf
+  const rideBox = h('div', { class: 'dp-rides', role: 'group', 'aria-label': 'Direkt im Fahrzeug starten' });
+  let rides = new Map(), rideSig = '';
+  const ROLLE = { fahren: 'selbst fahren', fliegen: 'selbst fliegen' };
+  function rideList() {
+    const L = new Map();
+    for (const v of state?.fahrzeuge || []) { if (v.team !== sel.team) continue; const k = v.type + v.rolle; if (!L.has(k) || v.id === sel.spawnId) L.set(k, v); }
+    return [...L];
+  }
+  function paintRides() {
+    const list = rideList(), sig = list.map(([k]) => k).join('|');
+    if (sig !== rideSig) {
+      rideSig = sig;
+      rides = new Map(list.map(([k, v]) => [k, button('dp-ride', { onclick: () => { const q = rideList().find(([n]) => n === k)?.[1]; if (!q) return; sel.spawnId = q.id; userSpawn = true; ui.sound('select'); paintSpawns(); } },
+        h('span', { class: 'dp-ride-icon', html: vehicleIcon(vehicles[v.type]?.model || v.type, v.kind) }), h('b', null, v.name), h('small', null, ROLLE[v.rolle] || v.rolle))]));
+      rideBox.replaceChildren(...rides.values());
+    }
+    for (const [k, v] of list) { const on = String(v.id === sel.spawnId), b = rides.get(k); if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on); }
+    return list;
+  }
+
   function paintSpawns() {
-    const list = spawnList();
+    const list = spawnList(), im = rideList().find(([, v]) => v.id === sel.spawnId)?.[1];
+    if (im) list.push(im);
     const ok = (s) => s.ok !== false;
     if (!list.some((s) => s.id === sel.spawnId && ok(s))) { sel.spawnId = list.find(ok)?.id ?? null; userSpawn = false; }
     else if (!userSpawn) sel.spawnId = list.find(ok)?.id ?? sel.spawnId;
+    paintRides();
     const sig = list.map((s) => s.id).join('|');
     if (sig !== spawnSig) {
       spawnSig = sig;
@@ -174,7 +197,7 @@ export function createDeploy(ui) {
       spawnEls = new Map(list.map((s) => {
         const flag = map.flags.find((f) => f.id === s.id), isBase = map.bases.some((b) => b.id === s.id);
         const el = button(`dp-spawn ${flag ? 'at-flag' : isBase ? 'at-base' : 'at-mobile'}`, { onclick: () => { sel.spawnId = s.id; userSpawn = true; ui.sound('select'); paintSpawns(); } },
-          h('span', { class: 'dp-spawn-mark' }, flag ? flag.letter : null), flag ? null : h('span', { class: 'dp-spawn-name' }, s.name));
+          h('span', { class: 'dp-spawn-mark' }, flag ? flag.letter : null), flag || s.rolle ? null : h('span', { class: 'dp-spawn-name' }, s.name));
         el.setAttribute('aria-label', `Einstiegspunkt ${s.name}`);
         spawnLayer.append(el);
         return [s.id, el];
@@ -189,7 +212,8 @@ export function createDeploy(ui) {
     }
     // Flaggen, die schon Einstiegspunkt sind, nicht doppelt zeigen
     for (let i = 0; i < map.flags.length; i++) setCls(flagEls[i], 'covered', spawnEls.has(map.flags[i].id));
-    setText(spawnName, list.find((s) => s.id === sel.spawnId)?.name ?? 'Kein Punkt frei');
+    const cur = list.find((s) => s.id === sel.spawnId);
+    setText(spawnName, cur ? cur.rolle ? `${cur.name}, ${ROLLE[cur.rolle] || cur.rolle}` : cur.name : 'Kein Punkt frei');
     paintGo();
   }
 
@@ -226,6 +250,8 @@ export function createDeploy(ui) {
         h('h3', null, 'Ausserdem dabei'), gear)),
     h('div', { class: 'dp-right' },
       h('div', { class: 'dp-mapwrap' }, mapBox),
+      h('p', { class: 'dp-aufgabe' }, h('b', null, 'So gewinnt ihr: '), 'Stell dich in den Kreis einer Flagge, bis sie eurem Team gehört. Wähle einen Punkt auf der Karte oder starte direkt im Fahrzeug.'),
+      rideBox,
       h('div', { class: 'dp-go' }, h('p', null, h('small', null, 'Einstieg bei'), spawnName), go)));
 
   function drawMap() {

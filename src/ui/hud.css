@@ -239,6 +239,11 @@
 .dp-spawn[aria-pressed="true"]::after { content: ''; position: absolute; left: 50%; bottom: 40px; margin-left: -8px; border: 8px solid transparent; border-top-color: var(--umber); }
 .dp-spawn:disabled .dp-spawn-mark { background: var(--sand-3); }
 .dp-spawn-name { position: absolute; top: 38px; left: 50%; transform: translateX(-50%); white-space: nowrap; background: var(--panel); padding: 1px 7px 2px; font-stretch: 70%; font-weight: 700; font-size: 14px; pointer-events: none; }
+.dp-aufgabe { width: 100%; max-width: 640px; font-size: 15px; line-height: 1.4; color: var(--sand); background: var(--panel); padding: 8px 14px 9px; } .dp-aufgabe b { color: var(--signal); }
+.dp-rides { width: 100%; max-width: 640px; display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 6px; }
+.dcbv-ui .dp-ride { display: grid; justify-items: center; gap: 1px; min-height: 44px; padding: 7px 6px 8px; background: var(--umber); color: var(--sand); border: 2px solid transparent; }
+.dp-ride-icon { width: 58px; height: 27px; } .dp-ride b { font-stretch: 68%; font-size: 17px; line-height: 1.1; } .dp-ride small { font-size: 13px; color: var(--sand-2); }
+.dcbv-ui .dp-ride:hover { background: var(--umber-3); } .dcbv-ui .dp-ride[aria-pressed="true"] { border-color: var(--signal); background: var(--umber-3); }
 .dp-go { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; max-width: 640px; background: var(--umber); padding: 10px 10px 10px 18px; }
 .dp-go p { min-width: 0; }
 .dp-go small { display: block; color: var(--sand-2); font-size: 13px; }
@@ -404,6 +409,30 @@
 .mk-in { position: absolute; left: -24px; top: -16px; width: 48px; display: flex; flex-direction: column; align-items: center; }
 .mk b { width: 28px; height: 28px; display: grid; place-items: center; background: var(--team); color: var(--umber); border: 2px solid var(--umber); border-radius: 2px 2px 14px 14px; font-stretch: 65%; font-weight: 850; font-size: 17px; text-shadow: none; }
 .mk.contested b { box-shadow: 0 0 0 3px var(--signal); }
+.mk.ziel { z-index: 1; } .mk.on.ziel.faint { opacity: .75; }
+.mk.ziel b { background: var(--signal); width: 36px; height: 36px; font-size: 22px; }
+.mk.ziel small { background: var(--umber); color: var(--signal); font-size: 16px; padding: 0 6px 1px; margin-top: 3px; text-shadow: none; }
+
+/* Führung: Ziel, freie Fahrzeuge, Tasten */
+.job { position: absolute; left: 20px; top: 280px; width: 300px; display: flex; gap: 12px; align-items: flex-start; background: var(--panel); padding: 10px 14px 12px 10px; opacity: 0; transition: opacity .3s; text-shadow: none; }
+.job.on { opacity: 1; }
+.job-letter { flex: none; width: 34px; height: 34px; display: grid; place-items: center; background: var(--signal); color: var(--umber); font-stretch: 65%; font-weight: 850; font-size: 21px; }
+.job p { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; } .job > div { flex: 1; min-width: 0; }
+.job p b { font-stretch: 70%; font-weight: 800; font-size: 19px; line-height: 1.15; } .job p span { font-stretch: 70%; font-weight: 700; color: var(--signal); white-space: nowrap; }
+.job small { display: block; font-size: 14px; line-height: 1.35; color: var(--sand); margin-top: 2px; }
+.ruhig .job { top: 186px; }
+.vm { position: absolute; left: 0; top: 0; opacity: 0; } .vm.on { opacity: .95; } .vm.on.fern { opacity: .6; }
+.vm-in { position: absolute; left: -48px; top: -46px; width: 96px; display: flex; flex-direction: column; align-items: center; }
+.vm-icon { width: 46px; height: 24px; padding: 2px 5px; background: var(--own); color: var(--umber); }
+.vm b { font-stretch: 68%; font-weight: 800; font-size: 15px; line-height: 1.15; margin-top: 2px; } .vm small { font-stretch: 70%; font-weight: 700; font-size: 13px; }
+.kopf { position: absolute; left: 0; top: 0; opacity: 0; color: var(--own); } .kopf.on { opacity: .9; }
+.kopf i { position: absolute; left: -5px; top: -10px; border: 5px solid transparent; border-top: 7px solid currentColor; filter: drop-shadow(0 0 1px var(--umber)) drop-shadow(0 1px 1px var(--umber)); }
+.kopf.feind { color: var(--alarm); } .kopf.feind i { left: -8px; top: -13px; border-width: 8px; border-top-width: 10px; }
+.kopf span { position: absolute; bottom: 11px; left: 0; transform: translateX(-50%); font-stretch: 70%; font-weight: 700; font-size: 13px; white-space: nowrap; }
+.keys { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); background: var(--panel); padding: 12px 16px; display: grid; gap: 7px; opacity: 0; transition: opacity .4s; text-shadow: none; }
+.keys.on { opacity: 1; } .keys li { display: grid; grid-template-columns: 118px auto; gap: 12px; align-items: center; font-stretch: 74%; font-weight: 600; font-size: 15px; } .keys kbd { justify-self: end; font-size: 13px; padding: 1px 7px; white-space: nowrap; }
+.scoped .job, .scoped .keys, .scoped .vm, .is-touch .keys { opacity: 0; }
+.is-touch .job { left: calc(8px + env(safe-area-inset-left)); top: 124px; width: 200px; padding: 6px 8px; gap: 8px; } .is-touch .job small { font-size: 12px; } .is-touch .job p b { font-size: 15px; } .is-touch .job-letter { width: 26px; height: 26px; font-size: 16px; }
 .mk small { font-stretch: 70%; font-weight: 700; font-size: 13px; white-space: nowrap; }
 
 .vig { position: absolute; inset: 0; opacity: 0; transition: opacity .15s; }
@@ -797,3 +826,6 @@
 .ruhig .ammo { transform: scale(.76); transform-origin: bottom right; }
 .ruhig .cmp { opacity: .6; }
 .ruhig .vital { transition: opacity .5s; } .ruhig.heil .vital { opacity: 0; }
+@media (max-height: 760px) { .dp-aufgabe { font-size: 13px; padding: 5px 10px; } .dp-ride-icon { display: none; } .dp-right { gap: 8px; } .job { top: 210px; } .ruhig .job { top: 172px; } }
+@media (max-height: 480px) { .dp-aufgabe { display: none; } .dcbv-ui .dp-ride { padding: 3px 4px; } .dp-ride small { font-size: 11px; } }
+@media (orientation: portrait) and (max-width: 760px) { .dp-aufgabe { order: 1; } .dp-rides { order: 3; padding: 0 12px 10px; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); } }
