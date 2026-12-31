@@ -10,10 +10,10 @@ import { aus } from './aus.js';
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 
 export const QUALITY = {
-  niedrig: { scale: .7, tex: 512, aniso: 2, shadow: 1024, shadowR: 55, soft: 1.5, terrain: 0, lod: 90, reflect: 0, ao: 0, taa: false, bloom: true, rays: 0, mblur: 0, veg: .35, props: 140, parts: 500 },
-  mittel: { scale: .85, tex: 1024, aniso: 4, shadow: 2048, shadowR: 70, soft: 2, terrain: 1, lod: 130, reflect: .35, ao: .5, taa: true, bloom: true, rays: 0, mblur: 5, veg: .65, props: 210, parts: 900 },
-  hoch: { scale: 1, tex: 1024, aniso: 8, shadow: 4096, shadowR: 90, soft: 2.5, terrain: 1, lod: 180, reflect: .5, ao: .5, taa: true, bloom: true, rays: 28, mblur: 8, veg: 1, props: 300, parts: 1400 },
-  ultra: { scale: 1, tex: 1024, aniso: 16, shadow: 4096, shadowR: 110, soft: 3, terrain: 1, lod: 260, reflect: .75, ao: 1, taa: true, bloom: true, rays: 48, mblur: 12, veg: 1.4, props: 420, parts: 2000 },
+  niedrig: { scale: .7, tex: 512, aniso: 2, shadow: 1024, shadowR: 55, soft: 1.5, terrain: 0, lod: 90, reflect: 0, ao: 0, taa: false, bloom: true, rays: 0, mblur: 0, veg: .35, props: 140, parts: 500, clip: 5, clipN: 65, clutter: 0, detail: 0, casc: 1, clouds: 0, volum: 0, contact: false, debris: 40, voxel: 1, vapor: 24 },
+  mittel: { scale: .85, tex: 1024, aniso: 4, shadow: 2048, shadowR: 70, soft: 2, terrain: 1, lod: 130, reflect: .35, ao: .5, taa: true, bloom: true, rays: 0, mblur: 5, veg: .65, props: 210, parts: 900, clip: 6, clipN: 97, clutter: .5, detail: 1, casc: 2, clouds: 0, volum: 16, contact: false, debris: 120, voxel: 1, vapor: 48 },
+  hoch: { scale: 1, tex: 1024, aniso: 8, shadow: 4096, shadowR: 90, soft: 2.5, terrain: 1, lod: 180, reflect: .5, ao: .5, taa: true, bloom: true, rays: 28, mblur: 8, veg: 1, props: 300, parts: 1400, clip: 7, clipN: 129, clutter: 1, detail: 1, casc: 3, clouds: 0, volum: 24, contact: true, debris: 240, voxel: 1, vapor: 80 },
+  ultra: { scale: 1, tex: 1024, aniso: 16, shadow: 4096, shadowR: 110, soft: 3, terrain: 1, lod: 260, reflect: .75, ao: 1, taa: true, bloom: true, rays: 48, mblur: 12, veg: 1.4, props: 420, parts: 2000, clip: 7, clipN: 193, clutter: 1.6, detail: 2, casc: 3, clouds: 1, volum: 40, contact: true, debris: 400, voxel: 1, vapor: 128 },
 };
 export async function createRenderer(canvas, { forceWebGL = false } = {}) {
   const r = new THREE.WebGPURenderer({ canvas, antialias: false, forceWebGL, powerPreference: 'high-performance' }); await r.init();
