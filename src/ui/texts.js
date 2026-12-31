@@ -1,7 +1,7 @@
 // Texte, die nicht aus den Mod-Daten kommen. Tastenbelegung hier an das Spiel anpassen.
 export const CONTROLS = [
   ['Zu Fuss', [
-    ['W A S D', 'Bewegen'], ['Maus', 'Umsehen'], ['Linke Maustaste', 'Feuern'], ['Rechte Maustaste', 'Zielen'],
+    ['W A S D', 'Bewegen'], ['Maus', 'Umsehen'], ['Linke Maustaste oder F', 'Feuern'], ['Rechte Maustaste oder X', 'Zielen'],
     ['Umschalt', 'Sprinten'], ['Leertaste', 'Springen'], ['C', 'Ducken'], ['R', 'Nachladen'], ['Q', 'Ziel markieren'], ['1 bis 5', 'Waffe und Gerät'], ['G', 'Granate'],
   ]],
   ['Fahrzeug und Heli', [

@@ -132,7 +132,7 @@ export class UI {
   teilLink(p) { const a = this.data.absender?.adresse, o = this.net?.lage?.().adressen?.[0], eigen = window.top === window && /^https?:$/.test(location.protocol) && !/^(localhost|127\.)/.test(location.hostname) ? location.origin + location.pathname : null, b = a || eigen || o; if (!b) return ''; const m = this.screens.menu.opts; return `${b}?${new URLSearchParams({ duell: p, look: m.look, bots: m.bots, stufe: m.difficulty })}`; }
   teilText(p) { const l = this.teilLink(p); return `Ich habe in Desert Convoy ${p} Punkte geholt. Schlägst du das?${l ? ' ' + l : ''}`; }
   async teilen(p) { const t = this.teilText(p); try { if (this.touch.enabled && navigator.share) { await navigator.share({ text: t }); return true; } await navigator.clipboard.writeText(t); return true; } catch { return false; } }
-  sound(name) { this.hooks.onUiSound?.(name); }
+  sound(name) { try { this.hooks.onUiSound?.(name); } catch (e) { console.warn('Ton:', e.message); } } // Ton darf nie einen Knopf blockieren
   openSheet(which) { this.sheet.open(which); }
 
   #keys() {

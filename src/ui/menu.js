@@ -63,9 +63,9 @@ export function createLoading(ui) {
   art.getContext('2d').drawImage(map, 0, 0);
   const bar = h('div', { class: 'ruler-fill' }), pct_ = h('span', { class: 'load-pct' }, '0 %'), text = h('span', { class: 'load-text' }, 'Karte wird geladen');
   const tip = h('p', { class: 'load-tip' });
-  let hilfe, uhr = 0;
+  let hilfe, dg, uhr = 0;
   const el = h('section', { class: 'screen s-loading', 'aria-label': 'Laden' },
-    art, h('div', { class: 'load-shade' }), hilfe = h('p', { class: 'load-hilfe', hidden: true }, h('span', null, 'Der Start dauert ungewöhnlich lange. Beim ersten Mal rechnet der Browser die Grafik vor.'), button('btn btn-line', { onclick: () => ui.hooks.onEinfach?.() }, 'Mit einfacher Grafik starten')),
+    art, h('div', { class: 'load-shade' }), hilfe = h('p', { class: 'load-hilfe', hidden: true }, h('span', null, 'Der Start dauert ungewöhnlich lange. Beim ersten Mal rechnet der Browser die Grafik vor.'), button('btn btn-line', { onclick: () => ui.hooks.onEinfach?.() }, 'Mit einfacher Grafik starten'), dg = h('textarea', { class: 'end-feld', readonly: true, rows: 7, hidden: true, 'aria-label': 'Diagnose' })),
     h('div', { class: 'load-box' },
       title(),
       tip,
@@ -74,7 +74,7 @@ export function createLoading(ui) {
   return {
     el,
     show() { tip.textContent = TIPS[Math.floor(Math.random() * TIPS.length)]; hilfe.hidden = true; clearTimeout(uhr); uhr = setTimeout(() => { hilfe.hidden = false; }, 40000); },
-    fehler(t) { clearTimeout(uhr); setText(text, t); hilfe.firstChild.textContent = 'Der Start ist gescheitert.'; hilfe.hidden = false; },
+    fehler(t) { clearTimeout(uhr); setText(text, t); hilfe.firstChild.textContent = 'Der Start ist gescheitert. Schick mir bitte diesen Text:'; dg.value = ui.hooks.onDiagnose?.() || t; dg.hidden = false; hilfe.hidden = false; },
     set(v, label) {
       setScaleX(bar, v); setText(pct_, `${Math.round(v * 100)} %`);
       if (label) setText(text, label);
@@ -148,6 +148,8 @@ export function createSheet(ui) {
     return h('label', { class: 'switch' }, h('span', null, r.label), input, h('i', { 'aria-hidden': 'true' }));
   }))));
 
+  const diag = h('textarea', { class: 'end-feld', readonly: true, rows: 9, hidden: true, 'aria-label': 'Diagnose' });
+  settingsBody.append(h('section', null, h('h3', null, 'Hilfe bei Problemen'), h('p', { class: 'sheet-note' }, 'Läuft etwas nicht? Kopiere die Diagnose und schick sie mit. Sie enthält nur Angaben zu Browser und Grafikkarte.'), button('btn btn-line', { onclick: async () => { diag.value = ui.hooks.onDiagnose?.() || ''; diag.hidden = false; try { await navigator.clipboard.writeText(diag.value); } catch { diag.select(); } } }, 'Diagnose kopieren'), diag));
   const controlsBody = h('div', { class: 'sheet-body' },
     CONTROLS.map(([group, rows]) => h('section', null, h('h3', null, group), h('dl', { class: 'keys' }, rows.map(([k, v]) => h('div', null, h('dt', null, h('kbd', null, k)), h('dd', null, v)))))),
     h('section', null, h('h3', null, 'Handy'), h('p', { class: 'sheet-note' }, 'Linker Daumen bewegt, rechte Bildhälfte sieht um. Feuern, Zielen und alles Weitere liegen als Knöpfe rechts. Spiel im Querformat.')));

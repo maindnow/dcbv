@@ -10,7 +10,8 @@
     "preview": "vite preview --host",
     "test": "node --test \"tests/*.test.js\"",
     "spiel": "vite build --outDir spiel --emptyOutDir",
-    "start": "node server/server.mjs"
+    "start": "node server/server.mjs",
+    "datei": "node tools/einzeldatei.mjs"
   },
   "dependencies": {
     "jolt-physics": "1.1.2",
