@@ -5,12 +5,24 @@ from PIL import Image
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public', 'assets'); UA = {'User-Agent': 'generic-client'}
 get = lambda u: urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=120).read()
 TEX = {'sand': 'gravelly_sand', 'hard': 'sandstone_cracks', 'dirt': 'dry_ground_rocks', 'cliff': 'rock_face_03', 'layers': 'cliff_side', 'mud': 'mud_cracked_dry_03', 'road': 'gravel_road', 'grit': 'rocky_trail',
-  'plaster': 'rough_plaster_broken', 'stucco': 'beige_wall_001', 'blocks': 'sandstone_blocks_08', 'concrete': 'concrete_wall_008', 'slab': 'cracked_concrete', 'iron': 'worn_corrugated_iron', 'painted': 'rusty_painted_metal', 'steel': 'metal_plate_02', 'planks': 'worn_planks', 'cloth': 'hessian_230'}
+  'plaster': 'plaster_grey_04', 'stucco': 'clay_block_wall', 'blocks': 'white_sandstone_bricks_03', 'concrete': 'concrete_layers_02', 'slab': 'cracked_concrete', 'iron': 'worn_corrugated_iron', 'painted': 'container_side', 'steel': 'metal_plate_02', 'planks': 'brown_planks_03', 'cloth': 'hessian_380'}
+# Nachbearbeitung: glatt = grossflaechige Flecken daempfen (0..1, die liefert der Shader in groesserem Massstab), grau = Farbe raus (wird je Bauteil eingefaerbt), metall0 = kein Metall
+FEIN = {'plaster': {'glatt': .75, 'grau': .5, 'ao': 1.8, 'eben': 1}, 'stucco': {'glatt': .7}, 'blocks': {'glatt': .5, 'grau': .45}, 'concrete': {'glatt': .6}, 'planks': {'glatt': .5}, 'painted': {'grau': 1, 'hell': .62}, 'cloth': {'grau': .6, 'glatt': .5, 'metall0': 1}}
 SKY = {'mittag': 'kloofendal_48d_partly_cloudy_puresky', 'abend': 'wasteland_clouds_puresky', 'sturm': 'kloofendal_28d_misty_puresky'}
+def fein(im, key, o):
+    a = np.asarray(im).astype(np.float32) / 255
+    if key == 'Diffuse':
+        if o.get('glatt'): # Tiefpass mit Umlauf, damit die Kachel nahtlos bleibt
+            n = a.shape[0]; f = np.fft.fftfreq(n) * n; g = np.exp(-(f[:, None] ** 2 + f[None] ** 2) / (2 * 3.2 ** 2)); lo = np.stack([np.fft.ifft2(np.fft.fft2(a[..., c]) * g).real for c in range(3)], -1); a = a * (a.mean((0, 1)) / np.maximum(lo, .02)) ** o['glatt']
+        if o.get('grau'): l = (a @ np.array([.2126, .7152, .0722], np.float32))[..., None]; a = a + (l - a) * o['grau']
+        if o.get('hell'): a = a * (o['hell'] / a.mean())
+    if key == 'arm': a = a.copy(); a[..., 0] *= o.get('ao', 1); a[..., 2] *= not o.get('metall0')
+    if key == 'nor_gl' and o.get('eben'): a = a - np.array([a[..., 0].mean() - .5, a[..., 1].mean() - .5, 0], np.float32) # schiefe Grundneigung raus
+    return Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8))
 def tex(kv):
     k, n = kv; f = json.loads(get(f'https://api.polyhaven.com/files/{n}'))
     for key, out, size, q in (('Diffuse', 'd', 1024, 82), ('nor_gl', 'n', 1024, 86), ('arm', 'm', 512, 80)):
-        im = Image.open(io.BytesIO(get(f[key]['1k']['jpg']['url']))).convert('RGB'); im = im.resize((size, size), Image.LANCZOS); im.save(f'{ROOT}/tex/{k}_{out}.webp', quality=q, method=5)
+        im = Image.open(io.BytesIO(get(f[key]['1k']['jpg']['url']))).convert('RGB'); im = im.resize((size, size), Image.LANCZOS); im = fein(im, key, FEIN[k]) if k in FEIN else im; im.save(f'{ROOT}/tex/{k}_{out}.webp', quality=q, method=5)
     return k
 def hdr(b):
     i = b.index(b'\n\n') + 2; j = b.index(b'\n', i); d = b[i:j].split(); H, W = int(d[1]), int(d[3]); a = np.frombuffer(b, np.uint8, offset=j + 1); out = np.zeros((H, W, 4), np.uint8); p = 0
