@@ -1,2 +1,4 @@
 import { defineConfig } from 'vite';
-export default defineConfig({ base: './', build: { target: 'esnext', chunkSizeWarningLimit: 4000, assetsInlineLimit: 0 } });
+// Die WASM-Pakete verweisen über import.meta.url auf ihre .wasm-Datei; wir laden sie selbst aus assets/wasm, sonst läge sie doppelt im Ergebnis
+const wasmVerweis = { name: 'wasm-verweis', enforce: 'pre', transform: (c, id) => /(jolt-physics|recast-navigation)[^?]*\.m?js/.test(id) && /import\.meta\.url|import\('@recast-navigation\/wasm'\)/.test(c) ? { code: c.replace("import('@recast-navigation/wasm')", 'Promise.reject(new Error("init braucht eine Fassung"))').replace(/new URL\(\s*["'][^"']+\.wasm["']\s*,\s*import\.meta\.url\s*\)/g, 'new URL("about:blank")').replace(/import\.meta\.url/g, '"file:///"'), map: null } : null };
+export default defineConfig({ base: './', plugins: [wasmVerweis], build: { target: 'esnext', chunkSizeWarningLimit: 4000, assetsInlineLimit: 0 } });
