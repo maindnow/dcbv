@@ -94,6 +94,42 @@ export function createGame(ui) {
     return { el: h('div', { class: 'mk' }, h('div', { class: 'mk-in' }, h('b', null, f.letter), dist)), dist };
   });
 
+  // ---------- Führung: nächstes Ziel, freie Fahrzeuge, Tasten ----------
+  const jobLetter = h('b', { class: 'job-letter' }), jobTitle = h('b'), jobDist = h('span'), jobText = h('small');
+  const job = h('div', { class: 'job', 'aria-live': 'polite' }, jobLetter, h('div', null, h('p', null, jobTitle, jobDist), jobText));
+  const vmarks = Array.from({ length: 4 }, () => { const icon = h('span', { class: 'vm-icon' }), name = h('b'), dist = h('small'); return { el: h('div', { class: 'vm' }, h('div', { class: 'vm-in' }, icon, name, dist)), icon, name, dist, type: '' }; });
+  const heads = Array.from({ length: 14 }, () => { const name = h('span'); return { el: h('div', { class: 'kopf' }, h('i'), name), name }; });
+  const keyList = h('ul', { class: 'keys', 'aria-label': 'Tasten' });
+  let curKeys = null;
+  function updateGuide(s) {
+    const a = s.auftrag, on = !!a?.an;
+    setCls(job, 'on', on);
+    if (on) {
+      const f = a.id ? map.flags.find((q) => q.id === a.id) : null;
+      setText(jobLetter, f ? f.letter : '✓'); setText(jobTitle, a.titel); setText(jobText, a.text);
+      setText(jobDist, f ? `${Math.round(a.dist)} m` : '');
+    }
+    for (let i = 0; i < map.flags.length; i++) setCls(markers[i].el, 'ziel', on && a.id === map.flags[i].id);
+    const L = s.fzNah || [];
+    for (let i = 0; i < vmarks.length; i++) {
+      const m = vmarks[i], v = L[i], show = !!v && v.visible && viewW > 0 && v.dist > 3;
+      setCls(m.el, 'on', show);
+      if (!show) continue;
+      if (m.type !== v.type) { m.type = v.type; m.icon.innerHTML = vehicleIcon(vehicles[v.type]?.model || v.type, v.kind); m.name.textContent = v.name; }
+      setPos(m.el, clamp(v.sx, 60, viewW - 60), clamp(v.sy, 130, viewH - 120));
+      num(m.dist, Math.round(v.dist), meters);
+      setCls(m.el, 'fern', v.dist > 120);
+    }
+    const K = s.koepfe || [];
+    for (let i = 0; i < heads.length; i++) {
+      const m = heads[i], q = K[i];
+      setCls(m.el, 'on', !!q);
+      if (!q) continue;
+      setCls(m.el, 'feind', q.feind); setText(m.name, q.dist < 30 ? q.name : ''); setPos(m.el, q.sx, q.sy);
+    }
+    if (curKeys !== s.tasten) { curKeys = s.tasten; if (curKeys) keyList.replaceChildren(...curKeys.map(([k, t]) => h('li', null, h('kbd', null, k), h('span', null, t)))); setCls(keyList, 'on', !!curKeys); }
+  }
+
   // ---------- Minikarte, Radio, Killfeed ----------
   const miniCanvas = h('canvas', { class: 'mini-canvas', 'aria-label': 'Minikarte' });
   const fps = h('span'), ping = h('span');
@@ -202,10 +238,10 @@ export function createGame(ui) {
 
   const el = h('section', { class: 'screen s-game', 'aria-label': 'Einsatz' },
     scopes.scope4, scopes.scope8, vigFire, vigHurt,
-    h('div', { class: 'markers' }, markers.map((m) => m.el)),
+    h('div', { class: 'markers' }, heads.map((m) => m.el), vmarks.map((m) => m.el), markers.map((m) => m.el)),
     heliHud, optTank, optRocket, optGun, lockText,
     h('div', { class: 'top' }, compass, tickets, capture, toastBox),
-    mini, radio, feed,
+    mini, job, keyList, radio, feed,
     h('div', { class: 'center' }, cross, hit, arcs, reload),
     scoreList, prompt,
     h('div', { class: 'bl' }, vehCard, vital),
@@ -463,6 +499,7 @@ export function createGame(ui) {
       num(clock, Math.max(0, Math.ceil(s.time ?? 0)), fmtTime);
 
       updateFlags(s);
+      updateGuide(s);
       minimap.draw(s, now, colors);
       if (s.fps != null) num(fps, Math.round(s.fps), fpsFmt);
       if (s.ping != null) num(ping, Math.round(s.ping), pingFmt);

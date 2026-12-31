@@ -87,3 +87,13 @@ Alles Spielbare steht als JSON in `public/mods/base/`. Ein Mod ist ein Ordner `p
 - `tools/world/boden.py` (Bodentexturen) und `tools/world/bake.mjs` (Höhe, Masken, Feinnormalen, Umland; braucht python3 mit Pillow). Danach immer `tools/world/bake_ao.mjs` und abgeleitete Dateien (Wegnetz) neu backen.
 - `W.terrain.userData`: `krater(x, z, radius, tiefe)` ändert `ph.H`, Höhentextur und Brandkarte und liefert den Bereich `{x0,z0,x1,z1}`; `heil()` setzt alles zurück; `hoeren.push(f)` meldet Änderungen.
 - Prüfschalter: `?aus=clipmap`, `?aus=splatting`, `?aus=clutter`, `?aus=rauschen`. Bilder ohne Spiel: `tools/shots/boden.cjs` mit `dev.html`.
+
+## Mehrspieler im lokalen Netz: `server/`, `src/net/`
+`node server/server.mjs` liefert `spiel/` und `public/` aus und leitet unter `/netz` (WebSocket) weiter. Kein Internetdienst, keine Konten, nur Node-Bordmittel. Schalter: `--port 8080` (weicht auf den nächsten freien aus), `--kein-browser`, `--nur-lokal`.
+- **Gastgeber** (`gastgeber.js`): Der Browser des ersten Spielers rechnet die ganze Runde (`Game`). Ein Arbeiter gibt den Takt, wenn der Reiter im Hintergrund ist. 20 Zustände je Sekunde als Unterschied zum letzten (TCP hält die Reihenfolge, darum braucht es keine Bestätigung).
+- **Mitspieler** (`gast.js`): `Gast extends Game`, gleiche Schnittstelle für `Client` und HUD, `g.gast === true`. Eigene Figur in festen Schritten zu 1/60 s, der Gastgeber rechnet dieselben Schritte nach; eigenes Fahrzeug mit derselben `Vehicle`-Klasse, Korrektur gegen den eigenen Verlauf zur selben Schrittnummer. Alles andere läuft 100 ms versetzt.
+- **Schüsse** fliegen beim Schützen sofort (nur Anzeige), der Gastgeber prüft sie und rechnet Ziele um bis zu 200 ms zurück (`frueher`).
+- **Figuren**: `u.isMe` nur für den Menschen an diesem Browser, `u.bot === false` für jeden Menschen, `u.fern` = Platznummer eines Mitspielers (nur beim Gastgeber), `u.draht` = Rückmeldungen an ihn. Meldungen immer über `game.fuer(u)?.toast(…)`, nie über `isMe`.
+- **Abschnitte**: Einstieg, Sitzwechsel, Tod und Einsatz erhöhen `epoche`; Eingaben aus einem alten Abschnitt verfallen.
+- Beim Ändern des Paketformats (`paket.js`) `PROTOKOLL` in `server/raum.mjs` und `src/net/netz.js` erhöhen.
+- Prüfen: `node --test tests/netz-*.test.js` (Leitung mit 80 ms im selben Prozess), `ORDNER=<gebautes Spiel> VERZUG=80 node tests/browser/netz.cjs` (zwei Browserseiten). `?netzverzug=80` bremst eine Seite künstlich.
