@@ -1,5 +1,6 @@
 {
   "ads_in": {"files": ["ads_in.mp3"], "vol": 0.25, "loop": false, "ref": 3, "max": 30},
+  "bomb_fall": {"files": ["bomb_fall.mp3"], "vol": 0.6, "loop": false, "ref": 40, "max": 600, "prio": 8},
   "bullet_crack": {"files": ["bullet_crack_1.mp3", "bullet_crack_2.mp3", "bullet_crack_3.mp3", "bullet_crack_4.mp3"], "vol": 0.6, "loop": false, "ref": 4, "max": 60, "prio": 6},
   "bullet_whiz": {"files": ["bullet_whiz_1.mp3", "bullet_whiz_2.mp3", "bullet_whiz_3.mp3", "bullet_whiz_4.mp3"], "vol": 0.55, "loop": false, "ref": 3, "max": 40, "prio": 5},
   "desert_ambience_loop": {"files": ["desert_ambience_loop.mp3"], "vol": 0.55, "loop": true, "loopStart": 0.1, "loopEnd": 12.1, "prio": 2},
@@ -26,6 +27,8 @@
   "impact_metal": {"files": ["impact_metal_1.mp3", "impact_metal_2.mp3", "impact_metal_3.mp3", "impact_metal_4.mp3"], "vol": 0.6, "loop": false, "ref": 5, "max": 160, "prio": 3},
   "impact_sand": {"files": ["impact_sand_1.mp3", "impact_sand_2.mp3", "impact_sand_3.mp3", "impact_sand_4.mp3"], "vol": 0.55, "loop": false, "ref": 5, "max": 160, "prio": 3},
   "impact_stone": {"files": ["impact_stone_1.mp3", "impact_stone_2.mp3", "impact_stone_3.mp3", "impact_stone_4.mp3"], "vol": 0.6, "loop": false, "ref": 5, "max": 160, "prio": 3},
+  "jet_burner_loop": {"files": ["jet_burner_loop.mp3"], "vol": 0.9, "loop": true, "loopStart": 0.1, "loopEnd": 4.1, "ref": 50, "max": 2000, "prio": 8},
+  "jet_loop": {"files": ["jet_loop.mp3"], "vol": 0.85, "loop": true, "loopStart": 0.1, "loopEnd": 4.1, "ref": 55, "max": 2200, "prio": 8},
   "jump": {"files": ["jump_1.mp3", "jump_2.mp3"], "vol": 0.45, "loop": false, "ref": 3, "max": 45},
   "kill_confirm": {"files": ["kill_confirm.mp3"], "vol": 0.45, "loop": false, "bus": "ui", "prio": 9},
   "land": {"files": ["land_1.mp3", "land_2.mp3", "land_3.mp3"], "vol": 0.6, "loop": false, "ref": 4, "max": 60},
