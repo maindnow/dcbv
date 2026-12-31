@@ -82,3 +82,13 @@ Alles Spielbare steht als JSON in `public/mods/base/`. Ein Mod ist ein Ordner `p
 
 `api`: `data`, `THREE`, `audio`, `game`, `scene`, `on(ereignis, funktion)`. Ereignisse: `round`, `spawn`, `update`, `end`.
 
+
+## Physik, Zerstörung, Wege
+- `src/world/kollision.js`: Kollision der ganzen Karte ohne Bild (Bauten, Felsen, Streugut). Spiel, Wegnetz-Bau und Tests benutzen dieselbe Funktion.
+- `src/engine/physics.js`: eigene Physik für Figuren, Fahrzeuge und Schüsse (Höhenfeld, Quader, Voxelkörper über `vox`). Quader mit `dyn` sind lose Requisiten: Fahrzeugfedern und Wegnetz beachten sie nicht.
+- `src/engine/voxel.js`: Distanzfelder in 16er-Blöcken, Surface Nets, `Zerstoerung.spreng(e)` mit `e = {x,y,z,r,art}`. Lehmquader (`plaster`, `stucco`, `blocks`, bis 0.9 m dick, ohne `fest: true`) werden beim ersten Treffer zum Voxelkörper. Das Ergebnis hängt nur von der Menge der Ereignisse ab, nicht von der Reihenfolge.
+- `src/world/felsen.js`: neun Felsformationen (Tor, Naturbrücke, Pilzfelsen, Abri, Höhle, Fensterrippe).
+- `src/engine/jolt.js`, `truemmer.js`, `ragdoll.js`: Jolt-Welt, Trümmer, Requisiten, abgesprengte Teile, Gefallene. Ohne WASM läuft alles weiter, nur ohne diese Körper.
+- `src/game/nav.js`: Detour-Netze für Fussgänger und Fahrzeuge, Rastersuche als Rückfall. **Nach jeder Änderung an Karte, Bauten, Streugut oder Höhenbild `npm run nav` ausführen** (etwa 15 s).
+- Mehrspieler: Gastgeber meldet `hooks.onSpreng(e)` genau einmal je Sprengung, Gäste rufen `W.spreng(e)` (still nachholen: `W.spreng(e, true)` über `W.sprengLog`). `W.heil()` stellt alles zurück.
+- Schalter: `?aus=voxel`, `jolt`, `recast`, `ragdoll`. Nach einem Paketwechsel `npm run wasm`.

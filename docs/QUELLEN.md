@@ -73,3 +73,10 @@ Fahrzeuge, Helikopter, Waffen, Zubehör, Soldat und Arme: `tools/blender/`. Tön
 ## Programmbibliothek
 
 three.js 0.188.0, MIT.
+
+| Bibliothek | Fassung | Lizenz | Wofür |
+|---|---|---|---|
+| jolt-physics (JoltPhysics.js) | 1.1.2 | MIT | Starre Körper: Trümmer, lose Requisiten, Fahrzeugteile, Gliederpuppen |
+| recast-navigation (recast-navigation-js) | 0.44.0 | MIT (Recast/Detour: zlib) | Navigationsnetze backen und durchsuchen |
+
+Nur Verfahren nachgeschlagen, kein Code übernommen: [godot_voxel](https://github.com/Zylann/godot_voxel) (MIT) für Distanzfeld-Blöcke und Ausschnitte per Maximum, Surface Nets nach S. Gibson (1998).

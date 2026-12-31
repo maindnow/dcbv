@@ -1,0 +1,26 @@
+// Gefallene als Gliederpuppen in Jolt: elf Kapseln übernehmen die Haltung des Skeletts im Augenblick des Todes und fallen, rutschen und rollen am echten Gelände.
+import * as THREE from 'three/webgpu';
+import { PUPPE } from './jolt.js';
+// Knochen, Radius, halbe Länge des geraden Teils, Mitte entlang der Knochenachse (+y), Masse, Elternteil, Gelenk
+const TEILE = [['hips', .13, .05, .04, 13, -1], ['brust', .15, .1, .08, 22, 0, 'rumpf'], ['kopf', .1, .035, .09, 5, 1, 'hals'], ['upperarm_L', .05, .1, .145, 2.4, 1, 'schulter'], ['forearm_L', .042, .12, .16, 1.9, 3, 'ellbogen'], ['upperarm_R', .05, .1, .145, 2.4, 1, 'schulter'], ['forearm_R', .042, .12, .16, 1.9, 5, 'ellbogen'], ['thigh_L', .075, .14, .21, 8, 0, 'huefte'], ['shin_L', .055, .17, .23, 4.4, 7, 'knie'], ['thigh_R', .075, .14, .21, 8, 0, 'huefte'], ['shin_R', .055, .17, .23, 4.4, 9, 'knie']];
+const WINKEL = { rumpf: [.45, .3, 6], hals: [.6, .5, 2], schulter: [1.25, .6, 2.2], ellbogen: [1, .4, 1.4], huefte: [.85, .35, 4] };
+export class Puppen {
+  constructor(jolt, max) { this.j = jolt; this.max = max; this.L = new Map(); const J = jolt.J, f = this.filter = new J.GroupFilterTable(TEILE.length); f.AddRef(); TEILE.forEach((t, i) => { if (t[5] >= 0) f.DisableCollision(i, t[5]); }); for (const [a, b] of [[1, 7], [1, 9], [0, 3], [0, 5], [7, 9], [2, 3], [2, 5], [2, 0]]) f.DisableCollision(a, b); this.nr = 1; }
+  // Liefert true, solange die Puppe das Skelett führt; sonst spielt die normale Bewegung
+  figur(u, o, d) { let R = this.L.get(u); if (u.alive) { if (R) this.weg(u); return false; } if (!R) { if (u.veh || o.keinePuppe === u.d || d > 90 || u.deadT > .5 || this.L.size >= this.max || !o.bones.hips || u.swim) { o.keinePuppe = u.d; return false; } R = this.los(u, o); if (!R) return false; } if (u.deadT > 8.9) { this.weg(u); o.keinePuppe = u.d; return false; } this.zeige(R, o); return true; }
+  los(u, o) {
+    const { j } = this, J = j.J, id = this.nr++, B = [], C = [], sys = j.sys; o.root.updateMatrixWorld(true); const W = TEILE.map(t => { const b = o.bones[t[0]], p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); b.matrixWorld.decompose(p, q, s); return { p, q, y: new THREE.Vector3(0, 1, 0).applyQuaternion(q), x: new THREE.Vector3(1, 0, 0).applyQuaternion(q) }; });
+    const h = u.hurtBy, hp = h?.pos || h?.p, dir = new THREE.Vector3(); if (hp && h !== u) dir.set(u.p.x - hp.x, 0, u.p.z - hp.z).normalize(); const v = { x: u.v.x + dir.x * 1.1, y: Math.max(-6, u.v.y) + .4, z: u.v.z + dir.z * 1.1 };
+    for (let i = 0; i < TEILE.length; i++) { const [, r, l, m, ms] = TEILE[i], w = W[i], p = w.p.clone().addScaledVector(w.y, m), b = j.dazu({ form: j.formKapsel(l, r), p, q: w.q.toArray(), v, w: { x: 0, y: 0, z: 0 }, masse: ms, reib: .9, feder: .02, daempf: .9, schicht: PUPPE, gruppe: [this.filter, id, i] }); if (!b) { for (const q of B) j.weg(q); return null; } B.push(b); }
+    for (let i = 1; i < TEILE.length; i++) { const e = TEILE[i][5], a = TEILE[i][6], w = W[i]; let S; const set = (f, x) => f.Set(x.x, x.y, x.z);
+      if (a === 'knie') { S = new J.HingeConstraintSettings(); S.mSpace = J.EConstraintSpace_WorldSpace; const ax = W[e].x, n = W[e].y, ang = Math.atan2(new THREE.Vector3().crossVectors(n, w.y).dot(ax), n.dot(w.y)); set(S.mPoint1, w.p); set(S.mPoint2, w.p); set(S.mHingeAxis1, ax); set(S.mHingeAxis2, ax); set(S.mNormalAxis1, n); set(S.mNormalAxis2, n); S.mLimitsMin = Math.max(-3, Math.min(0, -2.2 - ang)); S.mLimitsMax = Math.max(0, Math.min(3, -ang)); S.mMaxFrictionTorque = 3; }
+      else { const [k, t, r] = WINKEL[a]; S = new J.SwingTwistConstraintSettings(); S.mSpace = J.EConstraintSpace_WorldSpace; set(S.mPosition1, w.p); set(S.mPosition2, w.p); set(S.mTwistAxis1, w.y); set(S.mTwistAxis2, w.y); set(S.mPlaneAxis1, w.x); set(S.mPlaneAxis2, w.x); S.mNormalHalfConeAngle = S.mPlaneHalfConeAngle = k; S.mTwistMinAngle = -t; S.mTwistMaxAngle = t; S.mMaxFrictionTorque = r; }
+      const c = S.Create(B[e], B[i]); J.destroy(S); sys.AddConstraint(c); C.push(c); }
+    if (dir.lengthSq()) j.stoss(B[1], dir.x * 26, 6, dir.z * 26, W[1].p.x, W[1].p.y + .15, W[1].p.z); const R = { B, C, ruhe: false }; this.L.set(u, R); o.mix?.stopAllAction(); return R;
+  }
+  zeige(R, o) { const wach = R.B[0].IsActive() || R.B[1].IsActive(); if (R.ruhe && !wach) { return; } R.ruhe = !wach; o.root.updateMatrixWorld(true); const t = this.t ||= { q: [0, 0, 0, 1] }; for (let i = 0; i < TEILE.length; i++) { const b = o.bones[TEILE[i][0]]; this.j.lese(R.B[i], t); _q.set(...t.q); b.parent.updateWorldMatrix(true, false); b.parent.matrixWorld.decompose(_p, _e, _s); b.quaternion.copy(_e.invert()).multiply(_q); if (!i) { _v.set(0, -TEILE[0][3], 0).applyQuaternion(_q); _v.x += t.x; _v.y += t.y; _v.z += t.z; b.position.copy(b.parent.worldToLocal(_v)); } b.updateMatrix(); } }
+  druck(f) { for (const R of this.L.values()) for (let i = 0; i < 2; i++) f(R.B[i], 30); }
+  weg(u) { const R = this.L.get(u); if (!R) return; for (const c of R.C) this.j.sys.RemoveConstraint(c); for (const b of R.B) this.j.weg(b); this.L.delete(u); }
+  leeren() { for (const u of [...this.L.keys()]) this.weg(u); }
+}
+const _q = new THREE.Quaternion(), _e = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _v = new THREE.Vector3();
