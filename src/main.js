@@ -3,6 +3,7 @@ import * as THREE from 'three/webgpu';
 import { json, glb, url } from './engine/assets.js';
 import { createRenderer, createPipeline, QUALITY } from './engine/render.js';
 import { drossel, aus } from './engine/aus.js';
+import { bereit, stufeFahrzeug } from './engine/fern.js';
 import { createWorld } from './world/world.js';
 import { FX } from './engine/fx.js';
 import { Input } from './engine/input.js';
@@ -24,7 +25,7 @@ async function loadData() { // Basis plus Mods aus ?mod=name (nur Buchstaben, Za
     const main = info.main || (await fetch(url(`mods/${m}/main.js`), { method: 'HEAD' }).then(r => r.ok && /javascript/.test(r.headers.get('content-type') || ''), () => false) ? 'main.js' : null); if (!n && !main) { modInfo.push(`Mod «${m}» nicht gefunden`); continue; } modInfo.push(`Mod aktiv: ${info.name || m}`); d.mods.push({ id: m, ...info, main }); } return d;
 }
 const FEHLER = []; addEventListener('error', e => { if (FEHLER.length < 6) FEHLER.push('Fehler: ' + e.message); }); addEventListener('unhandledrejection', e => { if (FEHLER.length < 6) FEHLER.push('Fehler: ' + (e.reason?.message || e.reason)); });
-const draw = () => { if (!P.has('ohnebild')) pipe.render(); }; // ?ohnebild: nur Logik, fuer schnelle Tests
+const draw = () => { if (P.has('ohnebild')) return; if (G) { const z = Math.min(1, cam.fov / 65), c = cam.position; for (const v of G.vehicles) if (v.fern) stufeFahrzeug(v.fern, Math.hypot(v.pos.x - c.x, v.pos.y - c.y, v.pos.z - c.z) * z); } pipe.render(); }; // ?ohnebild: nur Logik, fuer schnelle Tests
 const canvas = $('#game'), data = await loadData(), audio = new AudioEngine(); let R, W, G, C, pipe, scene, cam, fx, models, nav, mode = 'menu', built = '', last = 0, fps = 60, scale = 1, slow = 0, menuT = 0, busy = false, booted = false;
 const api = { data, THREE, audio, on: (n, f) => (L[n] ||= []).push(f) }, L = {}, emit = (n, ...a) => { for (const f of L[n] || []) try { f(...a); } catch (e) { console.error('Mod-Fehler', n, e); } };
 for (const m of data.mods) if (m.main) try { (await import(/* @vite-ignore */ url(`mods/${m.id}/${m.main}`))).default?.(api); } catch (e) { console.error('Mod', m.id, e); }
@@ -47,7 +48,7 @@ const step = (v, t) => ui.setLoading(v, t);
 async function build(look) {
   const qn = qName(), key = look + '|' + qn; if (built === key) return; busy = true; ui.setScreen('loading'); step(.01, 'Grafik starten'); if (!R) { R = await createRenderer(canvas, { forceWebGL: P.has('gl') || glMerk() === '1' }); const dev = R.backend.device; dev?.lost?.then(i => { if (i.reason === 'destroyed') return; console.warn('WebGPU-Gerät verloren, Neustart mit WebGL2:', i.message); glMerk('1'); location.reload(); }); let nF = 0; dev?.addEventListener?.('uncapturederror', e => { if (FEHLER.length < 6) FEHLER.push('WebGPU: ' + e.error?.message?.slice(0, 300)); if (nF++) return; console.warn('WebGPU-Fehler:', e.error?.message); if (!booted && glMerk() !== '1') { glMerk('1'); if (glMerk() === '1') location.reload(); else einfach(true); } }); }
   if (scene) { C?.stopSound(); C = G = null; scene.traverse(o => { o.geometry?.dispose?.(); }); pipe.dispose?.(); } const q = drossel({ ...QUALITY[qn] }); scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(S.fov || 75, innerWidth / innerHeight, .06, 6000); scene.add(cam); size(q); W = await createWorld(scene, R, data.map, look, q, step); step(.72, 'Wege berechnen'); await 0; nav = await Nav.create(W.ph, navLaden);
-  step(.76, 'Fahrzeuge und Waffen laden'); if (!models) { const n = new Set(['soldat', 'fp_arms']); for (const v of Object.values(data.vehicles)) if (v.model) n.add(v.model); for (const w of Object.values(data.weapons)) if (w.model) n.add(w.model); for (const a of Object.values(data.attachments)) n.add(a.model); let i = 0; models = Object.fromEntries(await Promise.all([...n].map(async m => { const g = await glb(`assets/models/${m}.glb`); step(.76 + .12 * ++i / n.size, 'Fahrzeuge und Waffen laden'); return [m, g]; }))); }
+  step(.76, 'Fahrzeuge und Waffen laden'); await bereit(); if (!models) { const n = new Set(['soldat', 'fp_arms']); for (const v of Object.values(data.vehicles)) if (v.model) n.add(v.model); for (const w of Object.values(data.weapons)) if (w.model) n.add(w.model); for (const a of Object.values(data.attachments)) n.add(a.model); let i = 0; models = Object.fromEntries(await Promise.all([...n].map(async m => { const g = await glb(`assets/models/${m}.glb`); step(.76 + .12 * ++i / n.size, 'Fahrzeuge und Waffen laden'); return [m, g]; }))); }
   fx = await FX.create(scene, W.sky, W.ph, q); pipe = createPipeline(R, scene, cam, W.sky, q, { motionBlur: S.motionBlur }); if (aus('partikel')) scene.traverse(o => { if (o.name === 'fx') o.visible = false; }); ui.setMapImage(relief()); W.q = q; W.tr.fx = fx; built = key; step(.92, 'Shader vorbereiten'); newGame(ui.startOptions(), null); for (let i = 0; i < 3; i++) { frame(performance.now(), true); await new Promise(requestAnimationFrame); } step(1, 'Bereit'); busy = false; emit('world', W);
 }
 function relief() { // Kartenbild aus echter Hoehe und Bebauung

@@ -9,6 +9,8 @@ const M = {
   camo: [[.33, .26, .165], 0, .93, .05, .35, 7], leather: [[.10, .055, .03], 0, .62, .35, .3, 20], skin: [[.42, .235, .155], 0, .55, 0, .05, 20], track: [[.075, .068, .062], .75, .6, 1, .9, 9], interior: [[.10, .10, .09], 0, .72, .5, .3, 6], warn: [[.70, .40, .02], 0, .55, .7, .3, 6], light: [[.9, .86, .74], 0, .25, 0, .1, 5], light_red: [[.62, .02, .015], 0, .3, 0, .1, 5],
 };
 export const TEAM = { kestrel: { paint: [.36, .275, .165], camo: [[.37, .29, .185], [.25, .18, .11], [.46, .38, .26]] }, garde: { paint: [.135, .15, .095], camo: [[.17, .18, .115], [.085, .09, .06], [.26, .24, .165]] } };
+// Grundwerte eines Stoffs fuer die Fernstufen
+export const stoff = (name, team) => { if (name === 'glass' || name === 'lens') return { farbe: [.03, .04, .045], rau: .12, metall: 0, staub: .1 }; const d = M[name] || M.metal; return { farbe: name === 'paint' ? TEAM[team].paint : name === 'fabric' && team === 'garde' ? [.17, .17, .11] : d[0], rau: d[2], metall: d[1], staub: d[4] }; };
 // Subsurface: Lichtfarbe im Material, Verzerrung, Grundlicht, Schärfe, Stärke
 const SSS = { skin: [[.55, .13, .06], .35, .05, 3.6, .7], fabric: [[.40, .29, .16], .3, .02, 3, .28], fabric_dark: [[.12, .11, .08], .3, .02, 3, .3] };
 const cache = new Map(), burn = [];
@@ -31,7 +33,7 @@ export function modelMat(name, team = 'kestrel', o = {}) {
   if (name.startsWith('light')) m.emissiveNode = col.mul(name === 'light_red' ? 1.6 : 1.1);
   cache.set(key, m); return m;
 }
-export function applyMats(root, team, o = {}) { root.traverse(x => { if (x.isMesh) { x.material = Array.isArray(x.material) ? x.material.map(m => modelMat(m.name, team, o)) : modelMat(x.material.name, team, o); x.castShadow = o.shadow ?? true; x.receiveShadow = true; if (x.material.transparent) x.castShadow = false; } }); return root; }
+export function applyMats(root, team, o = {}) { root.traverse(x => { if (x.isMesh) { x.userData.roh = x.material.name || ''; x.material = Array.isArray(x.material) ? x.material.map(m => modelMat(m.name, team, o)) : modelMat(x.material.name, team, o); x.castShadow = o.shadow ?? true; x.receiveShadow = true; if (x.material.transparent) x.castShadow = false; } }); return root; }
 // Bauwerke: ein Material, Ebene je Vertex, gebackene Verdeckung
 export function structMat(t) {
   const m = new THREE.MeshStandardNodeMaterial(), lay = vertexStage(attribute('aLayer', 'float')).add(.5).toInt(), tint = attribute('aTint', 'vec3'), ao = attribute('aAO', 'float'), u = uv(), p = positionWorld;

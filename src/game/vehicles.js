@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { Body } from '../engine/physics.js';
 import { applyMats } from '../engine/materials.js';
+import { fernFahrzeug } from '../engine/fern.js';
 import { WATER_Y } from '../world/layout.js';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const HALFS = { car: [1.0, .75, 2.05], tank: [1.55, .95, 3.1], heli: [1.15, 1.35, 4.2] };
@@ -10,7 +11,7 @@ const ROLE = { driver: ['seat_driver', 'cam_driver', 'turret_yaw', 'turret_pitch
 export class Vehicle {
   constructor(game, type, spawn, tmpl) {
     this.g = game; this.type = type; this.def = game.data.vehicles[type]; this.kind = this.def.kind; this.team = spawn.team; this.spawn = spawn; this.tmpl = tmpl; this.root = new THREE.Group(); this.root.name = 'veh_' + type; game.scene.add(this.root); this.half = HALFS[this.kind]; this.v3 = new THREE.Vector3();
-    if (tmpl) { this.model = tmpl.scene.clone(true); applyMats(this.model, this.team); this.root.add(this.model); } else { const m = new THREE.Mesh(new THREE.BoxGeometry(this.half[0] * 2, this.half[1] * 2, this.half[2] * 2).translate(0, this.half[1], 0), new THREE.MeshStandardNodeMaterial({ color: 0x8a7550 })); m.castShadow = true; this.model = m; this.root.add(m); }
+    if (tmpl) { this.model = tmpl.scene.clone(true); applyMats(this.model, this.team); this.root.add(this.model); this.fern = fernFahrzeug(this.model, this.def.model, this.team); } else { const m = new THREE.Mesh(new THREE.BoxGeometry(this.half[0] * 2, this.half[1] * 2, this.half[2] * 2).translate(0, this.half[1], 0), new THREE.MeshStandardNodeMaterial({ color: 0x8a7550 })); m.castShadow = true; this.model = m; this.root.add(m); }
     this.root.updateMatrixWorld(true); this.N = {}; this.model.traverse(o => { if (o.name && !this.N[o.name]) this.N[o.name] = o; });
     this.local = n => { const k = '_' + n; if (this[k]) return this[k]; const o = this.N[n]; if (o) { const p = new THREE.Vector3(); let q = o; const m = new THREE.Matrix4(); while (q && q !== this.model) { q.updateMatrix(); m.premultiply(q.matrix); q = q.parent; } p.setFromMatrixPosition(m); return this[k] = p; } const d = DEF[this.kind][n]; return d ? (this[k] = new THREE.Vector3(...d)) : null; };
     this.cy = this.half[1]; // Schwerpunkt ueber Boden
@@ -22,7 +23,7 @@ export class Vehicle {
     this.release?.(); this.hookedBy?.release?.(); if (this.team !== this.spawn.team) { this.team = this.spawn.team; this.burnt = undefined; }
     const s = this.spawn, y = this.g.ph.ground(s.x, s.z); this.body = new Body(this.def.mass, this.half); this.body.p = { x: s.x, y: y + this.cy + .15, z: s.z }; const b = this.g.data.map.bases.find(q => q.team === this.team); this.body.setYaw(s.yaw ?? b.yaw); this.hp = this.def.hp; this.alive = true; this.seats = this.def.seats.map(() => null); this.aim = this.def.seats.map(() => ({ yaw: 0, pitch: 0 })); this.wst = this.def.seats.map((q) => ({ cd: 0, heat: 0, over: false, mag: this.g.data.vehicles.weapons[q.weapon]?.mag, rl: 0, cd2: 0 })); this.rotor = 0; this.throttle = 0; this.steer = 0; this.ctl = { f: 0, r: 0, up: 0, yaw: 0, px: 0, py: 0, brake: false }; this.idle = 0; this.dead = 0; this.lastHit = null; this.lastW = null; this.burnT = 0; this.flip = 0; this.hooked = null; this.hookedBy = null; this.root.visible = true; this.setBurn(false); this.sync(1);
   }
-  setBurn(on) { if (this.burnt === on) return; this.burnt = on; if (this.tmpl) { const t = this.team; this.model.traverse(x => { if (x.isMesh) x.material.nm0 ||= 1; }); this.model.removeFromParent(); this.model = this.tmpl.scene.clone(true); applyMats(this.model, t, on ? { burn: .92, key: 'burn' } : {}); this.root.add(this.model); this.N = {}; this.model.traverse(o => { if (o.name && !this.N[o.name]) this.N[o.name] = o; }); for (const [i, n] of ['FL', 'FR', 'RL', 'RR'].entries()) if (this.kind === 'car') this.wheels[i].n = this.N['wheel_' + n]; } }
+  setBurn(on) { if (this.burnt === on) return; this.burnt = on; if (this.tmpl) { const t = this.team; this.model.traverse(x => { if (x.isMesh) x.material.nm0 ||= 1; }); this.model.removeFromParent(); this.model = this.tmpl.scene.clone(true); applyMats(this.model, t, on ? { burn: .92, key: 'burn' } : {}); this.root.add(this.model); this.fern = fernFahrzeug(this.model, this.def.model, t, on ? .92 : 0); this.N = {}; this.model.traverse(o => { if (o.name && !this.N[o.name]) this.N[o.name] = o; }); for (const [i, n] of ['FL', 'FR', 'RL', 'RR'].entries()) if (this.kind === 'car') this.wheels[i].n = this.N['wheel_' + n]; } }
   get pos() { return this.body.p; }
   role(i) { return ROLE[this.def.seats[i].role]; }
   weaponOf(i) { return this.def.seats[i].weapon; }
