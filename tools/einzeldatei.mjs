@@ -1,0 +1,15 @@
+// Baut das ganze Spiel als eine einzige HTML-Datei: laden, doppelklicken, spielen. Aufruf: npm run datei [-- ziel.html]
+import { execSync } from 'node:child_process'; import { readFileSync, readdirSync, writeFileSync, rmSync, mkdtempSync, mkdirSync } from 'node:fs'; import { join, extname, dirname } from 'node:path'; import { tmpdir } from 'node:os';
+const ziel = process.argv[2] || 'DesertConvoy.html', D = mkdtempSync(join(tmpdir(), 'dcbv-'));
+execSync(`npx vite build --outDir "${D}" --emptyOutDir`, { env: { ...process.env, EINZEL: '1' }, stdio: ['ignore', 'ignore', 'inherit'] });
+const MIME = { '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.json': 'application/json', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.js': 'text/javascript', '.txt': 'text/plain' };
+const alle = readdirSync(D, { recursive: true, withFileTypes: true }).filter(f => f.isFile()).map(f => join(f.parentPath, f.name).slice(D.length + 1).replace(/\\/g, '/')), b64 = p => readFileSync(join(D, p)).toString('base64');
+let html = readFileSync(join(D, 'index.html'), 'utf8'); const js = html.match(/<script type="module"[^>]*src="\.\/([^"]+)"[^>]*><\/script>/), css = html.match(/<link rel="stylesheet"[^>]*href="\.\/([^"]+)"[^>]*>/);
+if (alle.filter(p => p.startsWith('assets/') && !p.slice(7).includes('/') && p.endsWith('.js')).length !== 1) throw Error('Programm ist auf mehrere Dateien verteilt');
+const stil = readFileSync(join(D, css[1]), 'utf8').replace(/url\(\s*['"]?([^'")]+\.woff2)['"]?\s*\)/g, (_, u) => `url(data:font/woff2;base64,${b64(join(dirname(css[1]), u).replace(/\\/g, '/'))})`);
+const daten = alle.filter(p => p !== 'index.html' && p !== js[1] && p !== css[1] && !p.endsWith('.woff2')).map(p => `<script type="text/plain" data-pfad="${p}" data-art="${MIME[extname(p)] || 'application/octet-stream'}">${b64(p)}</script>`).join('\n');
+const lader = `<script>window.DCBV_DATEI=1;{const F=window.fetch.bind(window),M=new Map(),B=new URL('./',document.baseURI).href;
+window.fetch=async(u,o)=>{const a=new URL(typeof u==='string'?u:u.url||u,document.baseURI).href.split(/[?#]/)[0];if(!a.startsWith(B))return F(u,o);const p=decodeURIComponent(a.slice(B.length));if(!M.size)for(const s of document.querySelectorAll('script[data-pfad]'))M.set(s.dataset.pfad,s);const s=M.get(p);if(!s)return new Response('',{status:404});if(o?.method==='HEAD')return new Response(null,{headers:{'content-type':s.dataset.art}});const t=atob(s.textContent),b=new Uint8Array(t.length);for(let i=0;i<b.length;i++)b[i]=t.charCodeAt(i);return new Response(b,{headers:{'content-type':s.dataset.art}})}}</script>`;
+const code = readFileSync(join(D, js[1]), 'utf8').replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--');
+html = html.replace(js[0], () => lader).replace(css[0], () => `<style>${stil}</style>`).replace('</body>', () => `${daten}\n<script type="module">${code}</script>\n</body>`);
+mkdirSync(dirname(ziel) || '.', { recursive: true }); writeFileSync(ziel, html); rmSync(D, { recursive: true, force: true }); console.log(`${ziel}: ${(html.length / 1e6).toFixed(1)} MB, ${alle.length} Dateien`);

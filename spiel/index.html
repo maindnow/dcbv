@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Desert Convoy: Broken Valley</title>
+<meta name="claude:search" content="Browser-Shooter Desert Convoy: Broken Valley. Wüstenkarte mit fünf Flaggen, Bots, Buggy, Panzer, Lastenheli und Kampfheli mit Pilot und Schütze. Steuerung mit Maus und Tastatur, auf dem Handy mit Knöpfen. Genre: Conquest-Shooter mit Fahrzeugen.">
+<meta name="description" content="Wüstenschlacht im Browser: fünf Flaggen, Buggy, Panzer, Transport- und Kampfheli. Ohne Installation.">
+<meta name="theme-color" content="#1c140c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231c140c'/%3E%3Cpath d='M5 23 16 8l11 15z' fill='%23ffc433'/%3E%3C/svg%3E">
+<style>html,body{overscroll-behavior:none;touch-action:none;background:#1c140c;height:100%;margin:0;overflow:hidden}#game{width:100%;height:100%;display:block;position:fixed;inset:0}#ui{pointer-events:none;position:fixed;inset:0}</style>
+  <script type="module" crossorigin src="./assets/index-DtHTu_Ij.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/layout-Stotae79.js">
+  <link rel="stylesheet" crossorigin href="./assets/index-CuIRO1HA.css">
+</head>
+<body>
+<canvas id="game"></canvas><div id="ui"></div>
+<noscript>Dieses Spiel braucht JavaScript.</noscript>
+<script>
+// Läuft das Programm gar nicht an, steht der Grund sichtbar auf der Seite
+addEventListener('error', e => { const u = document.getElementById('ui'); if (u.childElementCount || !e.message) return; const d = document.createElement('div'); d.style.cssText = 'pointer-events:auto;position:absolute;inset:0;overflow:auto;user-select:text;background:#1c140c;color:#f3e9d6;font:18px/1.55 system-ui,sans-serif;padding:8vh 8vw'; d.textContent = 'Das Spiel konnte nicht starten. Schick bitte diesen Text: ' + e.message + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + ') ' + navigator.userAgent; u.append(d); });
+if (location.protocol === 'file:' && !window.DCBV_DATEI) document.getElementById('ui').innerHTML = '<div style="pointer-events:auto;position:absolute;inset:0;overflow:auto;background:#1c140c;color:#f3e9d6;font:18px/1.55 system-ui,sans-serif;padding:8vh 8vw"><h1 style="font-size:34px;margin:0 0 12px;color:#ffc531">So startest du das Spiel</h1><p style="max-width:56ch">Browser sperren 3D-Spiele, die als einzelne Datei geöffnet werden. Nimm darum den Starter im Spielordner:</p><ul><li>Windows: Doppelklick auf <b>Start-Windows.bat</b></li><li>Mac: Doppelklick auf <b>Start-Mac.command</b></li><li>Linux: <b>./start-linux.sh</b></li></ul><p style="max-width:56ch">Das Spiel öffnet sich danach von selbst im Browser. Andere im selben Netz spielen über die angezeigte Adresse mit.</p></div>';
+</script>
+</body>
+</html>
