@@ -30,7 +30,7 @@ class Strahlen extends Schritt {
       const d = this.depth.sample(uv()).r, v = getViewPosition(uv(), d, this.Pi).toVar(), weit = v.length().toVar(), len = weit.min(620).toVar(), dir = this.W.mul(vec4(v.div(weit), 0)).xyz.toVar(), o = vec3(0).toVar(), r = rausch(sky.kaskaden.uBild).toVar(), dick = S.ext.y.add(S.d * .6);
       Loop({ start: int(0), end: int(n), type: 'int', condition: '<' }, ({ i }) => {
         const x = float(i).add(r).div(n).toVar(), t = x.mul(x).mul(len).toVar(), dt = x.mul(len).mul(2 / n), p = this.auge.add(dir.mul(t)).toVar(), hell = sonneBei(sky, p).toVar(), T = exp(t.mul(dick).negate()).mul(dt).toVar(), hh = p.y.sub(14).max(-6);
-        o.addAssign(vec3(hell.sub(1).mul(T), hell.sub(1).mul(exp(hh.mul(-S.h)).mul(S.d)).add(hell.sub(.42).mul(exp(hh.mul(-.035)).mul(S.extra)).mul(exp(t.mul(-.004)))).mul(T), 0));
+        o.addAssign(vec3(hell.sub(1).mul(T), hell.sub(1).mul(exp(hh.mul(-S.h)).mul(S.d)).add(hell.sub(.74).mul(exp(hh.mul(-.035)).mul(S.extra)).mul(exp(t.mul(-.004)))).mul(T), 0));
       });
       return vec4(o.x, o.y, weit, 1);
     })();
@@ -40,7 +40,7 @@ class Strahlen extends Schritt {
     const { sky } = this, S = sky.strahl; return Fn(() => {
       const d = this.depth.sample(uv()).r, v = getViewPosition(uv(), d, this.Pi).toVar(), weit = v.length().toVar(), c = dot(this.W.mul(vec4(v.div(weit), 0)).xyz, sky.uSun).clamp(-1, 1).toVar(), px = vec2(1).div(vec2(this.tex.size(0))), s = vec2(0).toVar(), g = float(1e-4).toVar();
       for (const [x, y, w] of [[0, 0, 4], [1.2, .3, 2], [-1.2, -.3, 2], [.3, 1.2, 2], [-.3, -1.2, 2], [1.6, 1.6, 1], [-1.6, 1.6, 1], [1.6, -1.6, 1], [-1.6, -1.6, 1]]) { const q = this.tex.sample(uv().add(px.mul(vec2(x, y)))).toVar(), k = float(w).div(q.z.sub(weit).abs().div(weit).mul(24).add(1)).toVar(); s.addAssign(q.xy.mul(k)); g.addAssign(k); }
-      s.divAssign(g); return vec4(farbe.rgb.add(S.luft(c).mul(s.x)).add(S.staub(c).mul(s.y)).max(farbe.rgb.mul(.12)), farbe.a);
+      s.divAssign(g); return vec4(farbe.rgb.add(S.luft(c).mul(s.x)).add(S.staub(c).mul(s.y)).max(farbe.rgb.mul(.45)), farbe.a);
     })();
   }
 }

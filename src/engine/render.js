@@ -23,19 +23,19 @@ export function createPipeline(renderer, scene, camera, sky, q, opt = {}) {
   const sp = pass(scene, camera), needN = q.ao > 0, needV = q.taa || q.mblur > 0; const m = { output }; if (needN) m.normal = packNormalToRGB(normalView); if (needV) m.velocity = velocity; if (needN || needV) { const M = mrt(m); if (needN) M.setBlendMode('normal', new THREE.BlendMode(THREE.NormalBlending)); if (needV) M.setBlendMode('velocity', new THREE.BlendMode(THREE.NormalBlending)); sp.setMRT(M); }
   if (needN) sp.getTexture('normal').type = THREE.UnsignedByteType;
   const color = sp.getTextureNode('output'), depth = sp.getTextureNode('depth'); let c = color;
-  const norm = needN && (uv => unpackRGBToNormal(sp.getTextureNode('normal').sample(uv)));
+  const schritte = [], S = x => { schritte.push(x); return x; }, norm = needN && (uv => unpackRGBToNormal(sp.getTextureNode('normal').sample(uv)));
   // Verdeckung dunkelt vor allem das Umgebungslicht ab und färbt sich warm (Licht prallt mehrfach zwischen Sandflächen)
   if (q.ao) { const a = ao(depth, sample(norm), camera); a.resolutionScale = q.ao; a.radius.value = .9; a.thickness.value = 1.2; a.scale.value = 1.15; a.samples.value = q.ao < 1 ? 8 : 16; a.useTemporalFiltering = q.taa; const k = a.getTextureNode().r, lum = saturate(luminance(color.rgb).mul(.35)), warm = pow(vec3(k), vec3(.78, .92, 1.08)); c = vec4(color.rgb.mul(mix(warm, vec3(1), lum.mul(.6))), color.a); }
-  if (q.contact && needN && !aus('kontakt')) { const k = kontakt(depth, norm, camera, sky); c = vec4(c.rgb.mul(k.getTextureNode().r), c.a); }
-  if ((q.volum ?? 0) > 0 && K.volum && !aus('strahlen')) c = strahlen(depth, camera, sky, q.volum).auf(c);
+  if (q.contact && needN && !aus('kontakt')) { const k = S(kontakt(depth, norm, camera, sky)); c = vec4(c.rgb.mul(k.getTextureNode().r), c.a); }
+  if ((q.volum ?? 0) > 0 && K.volum && !aus('strahlen')) c = S(strahlen(depth, camera, sky, q.volum)).auf(c);
   if (q.taa) c = traa(c, depth, sp.getTextureNode('velocity'), camera);
   if (q.mblur) { const v = sp.getTextureNode('velocity').xy.mul(u.blur), l = v.length().max(1e-6); c = motionBlur(c.getTextureNode ? c.getTextureNode() : c, v.mul(l.min(.045).div(l)).mul(vec2(.5, -.5)), q.mblur); }
   if (q.bloom) c = c.add(bloom(c, .22, .6, 1.15));
   // Belichtung passt sich an (innen/aussen), danach Farbkorrektur: AgX, kühle Schatten und warme Lichter, Sättigung, Kontrast, Vignette, Korn
-  const auto = aus('belichtung') ? float(.44) : belichtung(color, camera, { ziel: .22, kraft: .7, min: .2, max: 2.4 }).getTextureNode().r, expo = u.expo.mul(auto);
+  const auto = aus('belichtung') ? float(.44) : S(belichtung(color, camera, { ziel: .22, kraft: .7, min: .2, max: 2.4 })).getTextureNode().r, expo = u.expo.mul(auto);
   const grade = Fn(() => {
     const g = K.grade, d = screenUV.sub(.5), vig = smoothstep(.95, .25, d.mul(vec2(1.05, 1)).length()); let x = c.rgb.mul(expo).add(vec3(1, .95, .85).mul(u.flash));
-    x = renderOutput(vec4(x, 1), THREE.AgXToneMapping, THREE.SRGBColorSpace).rgb; x = x.mul(vec3(...g.gain)).add(vec3(...g.lift)); const l = luminance(x); x = mix(vec3(l), x, u.hurt.mul(-.6).add(g.sat)); x = saturate(x.mul(mix(vec3(...g.kalt), vec3(...g.warm), smoothstep(.12, .62, l)))); const s = x.mul(x).mul(x.mul(-2).add(3)); x = mix(x, s, (g.con - 1) * 3.2 + .12);
+    x = renderOutput(vec4(x, 1), THREE.AgXToneMapping, THREE.SRGBColorSpace).rgb; x = x.mul(vec3(...g.gain)).add(vec3(...g.lift)); const l = luminance(x); x = mix(vec3(l), x, u.hurt.mul(-.6).add(g.sat)); x = saturate(x.mul(mix(vec3(...g.kalt), vec3(...g.warm), smoothstep(.16, .7, l)))); const s = x.mul(x).mul(x.mul(-2).add(3)); x = mix(x, s, (g.con - 1) * 3.2 + .12);
     x = x.mul(vig.mul(.26).add(.74)); x = mix(x, x.mul(vec3(1, .35, .28)), u.hurt.mul(smoothstep(.2, .75, d.length()))); x = x.mul(smoothstep(.15, .7, d.length()).mul(u.supp).mul(-.55).add(1)); return vec4(x.add(interleavedGradientNoise(screenCoordinate.xy.add(time.mul(60).fract().mul(97))).sub(.5).mul(.018)), 1);
-  })(), out = aus('farbe') ? renderOutput(vec4(c.rgb.mul(expo), 1), THREE.AgXToneMapping, THREE.SRGBColorSpace) : grade; pipe.outputColorTransform = false; pipe.outputNode = q.taa ? out : fxaa(out); pipe.uniforms = u; pipe.scenePass = sp; return pipe;
+  })(), out = aus('farbe') ? renderOutput(vec4(c.rgb.mul(expo), 1), THREE.AgXToneMapping, THREE.SRGBColorSpace) : grade; pipe.outputColorTransform = false; pipe.outputNode = q.taa ? out : fxaa(out); pipe.uniforms = u; pipe.scenePass = sp; pipe.schritte = schritte; return pipe;
 }

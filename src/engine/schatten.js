@@ -23,10 +23,10 @@ export class Kaskaden extends THREE.ShadowBaseNode {
   setup(builder) {
     const n = this.N.length;
     return Fn(() => {
-      this.setupShadowPosition(builder); const p = positionWorld, s = float(1).toVar(), fern = this.fern(p), rn = n > 1 ? interleavedGradientNoise(screenCoordinate.xy.add(this.uBild.mul(5.588238))).mul(.1).toVar() : float(0);
+      this.setupShadowPosition(builder); const p = positionWorld, s = float(1).toVar(), rn = n > 1 ? interleavedGradientNoise(screenCoordinate.xy.add(this.uBild.mul(5.588238))).mul(.1).toVar() : float(0);
       const rand = i => { const k = lightShadowMatrix(this.L[i]).mul(vec4(p, 1)).xy.sub(.5).abs(); return max(k.x, k.y).mul(2); };
-      const letzt = rand(n - 1).toVar(), rest = i => { if (i === n - 1) { s.assign(mix(this.N[i].x, fern.x, smoothstep(.8, .96, letzt))); return; } If(rand(i).add(rn).lessThan(.98), () => { s.assign(this.N[i].x); }).Else(() => rest(i + 1)); };
-      rest(0); return s.mul(fern.y);
+      const letzt = rand(n - 1).toVar(), rest = i => { if (i === n - 1) { s.assign(float(1)); If(letzt.lessThan(.97), () => { s.assign(this.N[i].x); }); If(letzt.greaterThan(.8), () => { s.assign(mix(s, this.fern.bau(p), smoothstep(.8, .96, letzt))); }); return; } If(rand(i).add(rn).lessThan(.98), () => { s.assign(this.N[i].x); }).Else(() => rest(i + 1)); };
+      rest(0); return n > 1 ? s.mul(this.fern.berg(p)) : s;
     })();
   }
   dispose() { for (const l of this.L) { l.shadow.dispose(); l.removeFromParent(); l.target.removeFromParent(); } for (const n of this.N) n.dispose(); super.dispose(); }
