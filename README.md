@@ -4,7 +4,7 @@ Browser-Shooter auf einer Wüstenkarte von 1 km²: zwei Teams, fünf Flaggen, Bo
 
 ## Spielen ohne Installation
 
-- **Eine Datei:** `DesertConvoy.html` herunterladen und mit Chrome öffnen. Das ganze Spiel steckt darin. Allein gegen Bots, ohne Internet.
+- **Eine Datei:** [`DesertConvoy.html`](https://github.com/maindnow/dcbv/blob/download/DesertConvoy.html) herunterladen (81 MB, Knopf «Download raw file») und mit Chrome öffnen. Das ganze Spiel steckt darin. Allein gegen Bots, ohne Internet.
 - **Ordner:** Repo herunterladen und `Start-Mac.command`, `Start-Windows.bat` oder `start-linux.sh` doppelt anklicken. Der Starter öffnet das Spiel im Browser. Fehlt Node.js, lädt er es einmal von nodejs.org in den Spielordner.
 
 Beim Start misst das Spiel deinen Computer und wählt die Grafikstufe. In den Einstellungen lässt sie sich ändern. Chrome nutzt WebGPU. Bietet der Browser das nicht an, wechselt das Spiel auf WebGL2.

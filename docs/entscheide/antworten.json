@@ -1,0 +1,17 @@
+{
+  "projekt": "dcbv",
+  "stand": "2026-12-31",
+  "runde1": {
+    "licht": { "wahl": "ja", "variante": "abend" },
+    "start": { "wahl": "ja" },
+    "anzeige": { "wahl": "ja" },
+    "teilen": { "wahl": "ja" },
+    "absender": { "wahl": "ja", "variante": "maind" },
+    "freunde": { "wahl": "ja", "notiz": "Ich will, dass es lokal auf dem Rechner läuft und man im selben Netz zusammen spielen kann." }
+  },
+  "runde2": {
+    "look": { "wahl": "ja", "variante": "so" },
+    "adresse": { "wahl": "ja", "variante": "privat" }
+  },
+  "offen": ["Bildrate auf einem echten MacBook Air", "Safari", "Zwei Rechner im selben WLAN"]
+}
