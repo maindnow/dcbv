@@ -95,7 +95,7 @@ const LOOK_SKY = {
 export function createMenu(ui) {
   const { map, music } = ui.data;
   const looks = Object.entries(map.looks);
-  const opts = { look: map.look || looks[0][0], bots: map.bots, difficulty: 'normal', ...store.get(OPT_KEY, {}) };
+  const opts = { look: map.look || looks[0][0], bots: map.bots, difficulty: 'normal', ...store.get(OPT_KEY, {}) }; if (store.get('dcbv.bots', 0) !== 2) { store.set('dcbv.bots', 2); opts.bots = map.bots; } // frühere Vorgabe von 12 Bots nicht weiterschleppen
   if (!map.looks[opts.look]) opts.look = looks[0][0];
   const save = (k, v) => { opts[k] = v; store.set(OPT_KEY, opts); ui.sound('select'); ui.hooks.onSetting?.(k, v); };
 
