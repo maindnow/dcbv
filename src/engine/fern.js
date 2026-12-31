@@ -10,7 +10,7 @@ import { aus } from './aus.js';
 export const SCHATTEN = 2;
 const IMMER = aus('nahstufen'); // Prüfschalter: Fernstufen auch von nah ansehen
 export const bereit = () => MS.ready;
-const KALT = [.5, .62, .74], mats = new Map(), geos = new Map();
+const KALT = [.6, .66, .7], mats = new Map(), geos = new Map();
 function fernMat(team, burn) {
   const key = team + (burn ? '|burn' : ''); if (mats.has(key)) return mats.get(key);
   const m = new THREE.MeshStandardNodeMaterial(), T = TEAM[team], p = positionGeometry, c = attribute('color', 'vec4'), f = attribute('aFarbe', 'vec3'), art = attribute('aArt', 'vec4'), n = aus('rauschen') ? float(.5) : mx_noise_float(p.mul(4)).mul(.5).add(.5);

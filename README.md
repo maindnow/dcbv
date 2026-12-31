@@ -2,9 +2,18 @@
 
 Browser-Shooter auf einer Wüstenkarte von 1 km²: zwei Teams, fünf Flaggen, Bots, Buggy, Panzer und zwei Helikopter. Eigenständiges Spiel mit eigenen Namen, Modellen, Tönen und eigener Musik.
 
-## Starten
+## Spielen ohne Installation
 
-Node 22 oder neuer.
+- **Eine Datei:** `DesertConvoy.html` herunterladen und mit Chrome öffnen. Das ganze Spiel steckt darin. Allein gegen Bots, ohne Internet.
+- **Ordner:** Repo herunterladen und `Start-Mac.command`, `Start-Windows.bat` oder `start-linux.sh` doppelt anklicken. Der Starter öffnet das Spiel im Browser. Fehlt Node.js, lädt er es einmal von nodejs.org in den Spielordner.
+
+Beim Start misst das Spiel deinen Computer und wählt die Grafikstufe. In den Einstellungen lässt sie sich ändern. Chrome nutzt WebGPU. Bietet der Browser das nicht an, wechselt das Spiel auf WebGL2.
+
+## Mit Freunden spielen
+
+Alle sind im selben WLAN. Eine Person öffnet das Spiel über den Starter und eröffnet eine Runde. Die anderen öffnen die Adresse, die der Starter anzeigt, und treten bei. Fragt die Windows-Firewall nach, gib Node für private Netzwerke frei. Die Einzeldatei spielt nur allein gegen Bots.
+
+## Entwickeln
 
 ```bash
 npm install
@@ -14,7 +23,7 @@ npm install
 npm run dev
 ```
 
-Danach http://localhost:5173 öffnen. Das Spiel nutzt WebGPU und wechselt selbst auf WebGL2, wenn der Browser WebGPU nicht anbietet.
+Danach http://localhost:5173 öffnen. `npm run spiel` baut den Ordner `spiel/` für die Starter, `npm run datei` die Einzeldatei. Nach Änderungen an Karte oder Bauten zuerst `node tools/world/bake_ao.mjs`, dann `npm run nav`.
 
 ## Steuerung am Computer
 
