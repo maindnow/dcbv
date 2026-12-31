@@ -1,5 +1,5 @@
 {
-  "name": "Broken Valley", "size": 1024, "tickets": 200, "time": 1200, "bots": 12,
+  "name": "Broken Valley", "size": 1024, "tickets": 200, "time": 1200, "bots": 28, "look": "abend",
   "teams": { "kestrel": { "name": "Kestrel-Koalition", "short": "KST", "color": "#5fb4ff" }, "garde": { "name": "Meridian-Garde", "short": "MRD", "color": "#ff8a3c" } },
   "bases": [ { "id": "base_kestrel", "name": "Flugfeld West", "team": "kestrel", "x": -400, "z": 210, "yaw": -1.2 }, { "id": "base_garde", "name": "Depot Ost", "team": "garde", "x": 400, "z": -200, "yaw": 1.95 } ],
   "flags": [
