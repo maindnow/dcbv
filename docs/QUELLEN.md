@@ -48,16 +48,16 @@ Poly Haven, CC0 1.0. Geladen und umgewandelt mit `tools/fetch_assets.py`.
 | mud_cracked_dry_03 | https://polyhaven.com/a/mud_cracked_dry_03 | mud |
 | rocky_trail_02 | https://polyhaven.com/a/rocky_trail_02 | road (Rauheit korrigiert, Helligkeitsverlauf entfernt) |
 | rocky_trail | https://polyhaven.com/a/rocky_trail | grit |
-| rough_plaster_broken | https://polyhaven.com/a/rough_plaster_broken | plaster |
-| beige_wall_001 | https://polyhaven.com/a/beige_wall_001 | stucco |
-| sandstone_blocks_08 | https://polyhaven.com/a/sandstone_blocks_08 | blocks |
-| concrete_wall_008 | https://polyhaven.com/a/concrete_wall_008 | concrete |
+| plaster_grey_04 | https://polyhaven.com/a/plaster_grey_04 | plaster (Kalkputz) |
+| clay_block_wall | https://polyhaven.com/a/clay_block_wall | stucco (Lehmputz) |
+| white_sandstone_bricks_03 | https://polyhaven.com/a/white_sandstone_bricks_03 | blocks (Lehmziegel) |
+| concrete_layers_02 | https://polyhaven.com/a/concrete_layers_02 | concrete |
 | cracked_concrete | https://polyhaven.com/a/cracked_concrete | slab |
 | worn_corrugated_iron | https://polyhaven.com/a/worn_corrugated_iron | iron |
-| rusty_painted_metal | https://polyhaven.com/a/rusty_painted_metal | painted |
+| container_side | https://polyhaven.com/a/container_side | painted |
 | metal_plate_02 | https://polyhaven.com/a/metal_plate_02 | steel |
-| worn_planks | https://polyhaven.com/a/worn_planks | planks |
-| hessian_230 | https://polyhaven.com/a/hessian_230 | cloth |
+| brown_planks_03 | https://polyhaven.com/a/brown_planks_03 | planks |
+| hessian_380 | https://polyhaven.com/a/hessian_380 | cloth |
 | kloofendal_48d_partly_cloudy_puresky | https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky | mittag |
 | wasteland_clouds_puresky | https://polyhaven.com/a/wasteland_clouds_puresky | abend |
 | kloofendal_28d_misty_puresky | https://polyhaven.com/a/kloofendal_28d_misty_puresky | sturm |
