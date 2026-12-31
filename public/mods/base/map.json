@@ -16,6 +16,6 @@
     { "type": "reiher", "team": "garde", "x": 414, "z": -188 }, { "type": "hornisse", "team": "garde", "x": 435, "z": -227 }
   ],
   "looks": {
-    "mittag": { "name": "Harte Mittagssonne", "hdri": "mittag" }, "abend": { "name": "Goldener Abend", "hdri": "abend" }, "sturm": { "name": "Staubsturm", "hdri": "sturm" }
+    "abend": { "name": "Goldener Abend", "hdri": "abend" }, "mittag": { "name": "Harte Mittagssonne", "hdri": "mittag" }, "sturm": { "name": "Staubsturm", "hdri": "sturm" }
   }
 }

@@ -73,3 +73,7 @@ Fahrzeuge, Helikopter, Waffen, Zubehör, Soldat und Arme: `tools/blender/`. Tön
 ## Programmbibliothek
 
 three.js 0.188.0, MIT.
+
+## Himmel und Licht (Methoden, kein fremder Code)
+- Himmelsrechnung (`src/world/atmosphere.js`): Rayleigh, Mie, Ozon und Tabellen nach Bruneton und Neyret, «Precomputed Atmospheric Scattering» (2008), Mehrfachstreuung nach Hillaire, «A Scalable and Production Ready Sky and Atmosphere Rendering Technique» (2020). Phasenfunktion nach Cornette und Shanks (1992).
+- Wolken: aus den oben genannten HDRI von Poly Haven (CC0) freigestellt und neu beleuchtet. Der Abend nutzt die Haufenwolken der Mittagsaufnahme.
