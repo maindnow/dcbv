@@ -82,3 +82,8 @@ Alles Spielbare steht als JSON in `public/mods/base/`. Ein Mod ist ein Ordner `p
 
 `api`: `data`, `THREE`, `audio`, `game`, `scene`, `on(ereignis, funktion)`. Ereignisse: `round`, `spawn`, `update`, `end`.
 
+
+## Gelände
+- `tools/world/boden.py` (Bodentexturen) und `tools/world/bake.mjs` (Höhe, Masken, Feinnormalen, Umland; braucht python3 mit Pillow). Danach immer `tools/world/bake_ao.mjs` und abgeleitete Dateien (Wegnetz) neu backen.
+- `W.terrain.userData`: `krater(x, z, radius, tiefe)` ändert `ph.H`, Höhentextur und Brandkarte und liefert den Bereich `{x0,z0,x1,z1}`; `heil()` setzt alles zurück; `hoeren.push(f)` meldet Änderungen.
+- Prüfschalter: `?aus=clipmap`, `?aus=splatting`, `?aus=clutter`, `?aus=rauschen`. Bilder ohne Spiel: `tools/shots/boden.cjs` mit `dev.html`.
